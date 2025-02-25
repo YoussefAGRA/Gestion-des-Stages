@@ -1,14 +1,13 @@
 // src/App.jsx
 import React from 'react';
-import HomePage from './pages/HomePage';
-import './style/index.css';
+import Home from './pages/Home';
 
-const App = () => {
+function App() {
   return (
     <div className="App">
-      <HomePage />
+      <Home />
     </div>
   );
-};
+}
 
 export default App;
