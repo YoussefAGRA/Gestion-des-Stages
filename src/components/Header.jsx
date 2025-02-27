@@ -6,14 +6,16 @@ function Header() {
   return (
     <nav className="navbar">
       <div className="navbar-left">
-        <div className="logo">StageHub</div>
+        <img src="src/assets/stage.png" alt="logo" />
         <div className="nav-links">
-          <div className="dropdown">
-            <button className="dropdown-btn">Features <span>▼</span></button>
+           <div className="dropdown">
+            <button className="dropdown-btn"> Acceuil</button>
           </div>
-          <a href="#pricing">Pricing</a>
           <div className="dropdown">
-            <button className="dropdown-btn">About <span>▼</span></button>
+            <button className="dropdown-btn"> À propos</button>
+          </div>
+          <div className="dropdown">
+            <button className="dropdown-btn">Contact</button>
           </div>
         </div>
       </div>

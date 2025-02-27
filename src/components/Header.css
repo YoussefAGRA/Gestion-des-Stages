@@ -18,14 +18,18 @@
     background-color: var(--dark-bg);
     color: var(--text-light);
   }
-  
+  img{
+    width: 150px;
+    height: auto;
+  }
   /* Navigation */
   .navbar {
+    height: 12vh;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 4rem;
-    width: 100%;
+    width: auto;
     background-color: var(--dark-bg);
   }
   
