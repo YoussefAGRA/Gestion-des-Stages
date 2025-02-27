@@ -1,30 +1,23 @@
-import React from "react";
-import "./App.css";
+import React from 'react';
+import Header from './components/Header'; // Importation du Header
+import Footer from './components/Footer'; // Importation du Footer
+import './App.css'; // Importation des styles globaux (si nécessaire)
 
-// Nous intégrons le Header directement dans App.jsx
 function App() {
   return (
-    <div className="app">
-      {/* Header intégré ici */}
-      <nav className="navbar">
-        <div className="navbar-left">
-          <div className="logo">StageHub</div>
-          <div className="nav-links">
-            <div className="dropdown">
-              <button className="dropdown-btn">Features <span>▼</span></button>
-            </div>
-            <a href="#pricing">Pricing</a>
-            <div className="dropdown">
-              <button className="dropdown-btn">About <span>▼</span></button>
-            </div>
-          </div>
-        </div>
-        <div className="navbar-right">
-          <button className="sign-in-btn">Sign In</button>
-        </div>
-      </nav>
-      
-      {/* Vous pouvez ajouter le reste du contenu ici plus tard */}
+    <div className="flex flex-col min-h-screen">
+      {/* En-tête */}
+      <Header />
+
+      {/* Contenu principal */}
+      <main className="flex-grow bg-gray-100 flex items-center justify-center">
+        <h1 className="text-4xl font-bold text-blue-500">
+          Bienvenue sur StageHub !
+        </h1>
+      </main>
+
+      {/* Pied de page */}
+      <Footer />
     </div>
   );
 }

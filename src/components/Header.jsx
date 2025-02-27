@@ -18,8 +18,10 @@ function Header() {
         </div>
       </div>
       <div className="navbar-right">
-        <button className="sign-in-btn">Sign In</button>
+        <button className="sign-in-btn" style={{ marginRight: "10px" }}>Inscription</button>
+        <button className="sign-in-btn">Connexion</button>
       </div>
+
     </nav>
   );
 }
