@@ -12,7 +12,7 @@ function App() {
       {/* Contenu principal */}
       <main className="flex-grow bg-gray-100 flex items-center justify-center">
         <h1 className="text-4xl font-bold text-blue-500">
-          Bienvenue sur StageHub !
+          TEST !
         </h1>
       </main>
 
