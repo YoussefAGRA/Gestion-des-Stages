@@ -1,5 +1,6 @@
 import React from 'react';
 import Header from './components/Header'; // Importation du Header
+import Home from './components/Home';
 import Footer from './components/Footer'; // Importation du Footer
 import './App.css'; // Importation des styles globaux (si nécessaire)
 
@@ -8,14 +9,8 @@ function App() {
     <div className="flex flex-col min-h-screen">
       {/* En-tête */}
       <Header />
-
       {/* Contenu principal */}
-      <main className="flex-grow bg-gray-100 flex items-center justify-center">
-        <h1 className="text-4xl font-bold text-blue-500">
-          TEST !
-        </h1>
-      </main>
-
+      <Home />
       {/* Pied de page */}
       <Footer />
     </div>
