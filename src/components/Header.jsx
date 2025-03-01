@@ -1,8 +1,15 @@
 // src/Header.jsx
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Header.css';
 
 function Header() {
+  const navigate = useNavigate();
+
+  const handleRegisterClick = () => {
+    navigate('/register');
+  };
+
   return (
     <nav className="navbar">
       <div className="navbar-left">
@@ -20,7 +27,7 @@ function Header() {
         </div>
       </div>
       <div className="navbar-right">
-        <button className="sign-in-btn" style={{ marginRight: "10px" }}>Inscription</button>
+        <button className="sign-in-btn" onClick={handleRegisterClick} style={{ marginRight: "10px" }}>Inscription</button>
         <button className="sign-in-btn">Connexion</button>
       </div>
 

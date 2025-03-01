@@ -1,19 +1,51 @@
 import React from 'react';
-import Header from './components/Header'; // Importation du Header
+import Header from './components/Header';
 import Home from './components/Home';
-import Footer from './components/Footer'; // Importation du Footer
-import './App.css'; // Importation des styles globaux (si nécessaire)
+import Footer from './components/Footer';
+import './App.css';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
+import Register from './components/Register';
+import PageTransition from './components/PageTransition';
+
+function AppContent() {
+  const location = useLocation();
+  const showFooter = location.pathname !== '/register';
+  const showMainHeader = location.pathname !== '/register';
+
+  return (
+    <div className="app-container">
+      {showMainHeader && <Header />}
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route 
+            path="/" 
+            element={
+              <PageTransition>
+                <Home />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/register" 
+            element={
+              <PageTransition>
+                <Register />
+              </PageTransition>
+            } 
+          />
+        </Routes>
+      </AnimatePresence>
+      {showFooter && <Footer />}
+    </div>
+  );
+}
 
 function App() {
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* En-tête */}
-      <Header />
-      {/* Contenu principal */}
-      <Home />
-      {/* Pied de page */}
-      <Footer />
-    </div>
+    <Router>
+      <AppContent />
+    </Router>
   );
 }
 

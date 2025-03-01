@@ -21,6 +21,8 @@
   img{
     width: 150px;
     height: auto;
+    position: absolute;
+    left: 4rem;
   }
   /* Navigation */
   .navbar {
@@ -31,18 +33,23 @@
     padding: 1.5rem 4rem;
     width: auto;
     background-color: var(--dark-bg);
+    position: relative;
   }
   
   .navbar-left {
     display: flex;
     align-items: center;
     gap: 2rem;
+    width: 100%;
+    justify-content: center;
   }
   
   .logo {
     font-size: 1.5rem;
     font-weight: 700;
     color: var(--text-light);
+    position: absolute;
+    left: 4rem;
   }
   
   .nav-links {
@@ -70,6 +77,14 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+  
+  .navbar-right {
+    position: absolute;
+    right: 4rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
   }
   
   .navbar .navbar-right .sign-in-btn {

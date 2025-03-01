@@ -1,7 +1,14 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Home.css';
 
 function Home() {
+  const navigate = useNavigate();
+
+  const handleRegisterClick = () => {
+    navigate('/register');
+  };
+
   return (
     <div className="home-container">
       {/* Section Hero */}
@@ -82,7 +89,9 @@ function Home() {
       <section className="contact-section">
         <h2>Prêt à Commencer ?</h2>
         <p>Rejoignez notre plateforme dès aujourd'hui</p>
-        <button className="primary-btn">Créer un compte</button>
+        <button className="primary-btn" onClick={handleRegisterClick}>
+          Créer un compte
+        </button>
       </section>
     </div>
   );
