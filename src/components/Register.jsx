@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Register.css';
 import RegisterHeader from './RegisterHeader';
 
 function Register() {
+  const navigate = useNavigate();
   const [userType, setUserType] = useState('');
   const [formData, setFormData] = useState({
     nom: '',
@@ -106,9 +108,9 @@ function Register() {
             <button 
               type="button" 
               className="back-btn"
-              onClick={() => setUserType('')}
+              onClick={() => navigate('/')}
             >
-              Retour
+              Accueil
             </button>
           </form>
         )}

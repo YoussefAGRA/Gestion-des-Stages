@@ -17,7 +17,7 @@ function Home() {
           <h1>Gestion des Stages Simplifiée</h1>
           <p>Une plateforme intuitive pour gérer vos projets de fin d'études de A à Z</p>
           <div className="cta-buttons">
-            <button className="primary-btn">Commencer</button>
+            <button className="primary-btn" onClick={handleRegisterClick}>Commencer</button>
             <button className="secondary-btn">En savoir plus</button>
           </div>
         </div>

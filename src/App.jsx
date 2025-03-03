@@ -6,12 +6,13 @@ import './App.css';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import Register from './components/Register';
+import Login from './components/Login';
 import PageTransition from './components/PageTransition';
 
 function AppContent() {
   const location = useLocation();
-  const showFooter = location.pathname !== '/register';
-  const showMainHeader = location.pathname !== '/register';
+  const showFooter = location.pathname !== '/register' && location.pathname !== '/login';
+  const showMainHeader = location.pathname !== '/register' && location.pathname !== '/login';
 
   return (
     <div className="app-container">
@@ -31,6 +32,14 @@ function AppContent() {
             element={
               <PageTransition>
                 <Register />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/login" 
+            element={
+              <PageTransition>
+                <Login />
               </PageTransition>
             } 
           />

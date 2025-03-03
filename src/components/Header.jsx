@@ -10,6 +10,10 @@ function Header() {
     navigate('/register');
   };
 
+  const handleLoginClick = () => {
+    navigate('/login');
+  };
+
   return (
     <nav className="navbar">
       <div className="navbar-left">
@@ -19,7 +23,7 @@ function Header() {
             <button className="dropdown-btn"> Acceuil</button>
           </div>
           <div className="dropdown">
-            <button className="dropdown-btn"> À propos</button>
+            <button className="dropdown-btn"> À propos</button>
           </div>
           <div className="dropdown">
             <button className="dropdown-btn">Contact</button>
@@ -28,7 +32,7 @@ function Header() {
       </div>
       <div className="navbar-right">
         <button className="sign-in-btn" onClick={handleRegisterClick} style={{ marginRight: "10px" }}>Inscription</button>
-        <button className="sign-in-btn">Connexion</button>
+        <button className="sign-in-btn" onClick={handleLoginClick}>Connexion</button>
       </div>
 
     </nav>
