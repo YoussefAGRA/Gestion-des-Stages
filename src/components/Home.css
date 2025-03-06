@@ -39,7 +39,7 @@
 .hero-content h1 {
   font-size: 3.5rem;
   margin-bottom: 1.5rem;
-  background: linear-gradient(45deg, var(--primary), #b088f9);
+  background: linear-gradient(45deg, var(--primary), #12465c);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

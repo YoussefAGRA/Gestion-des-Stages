@@ -24,43 +24,75 @@ function Dashboard() {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [stageSubmitted, setStageSubmitted] = useState(false);
+  const [stageStatus, setStageStatus] = useState('non_soumis'); // 'non_soumis', 'en_attente', 'valide', 'rejete'
 
   // Simuler le chargement des données depuis la base de données
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // Ici, vous ajouterez les appels à votre API
-        // Exemple de simulation :
-        const mockData = {
-          stage: {
-            entreprise: 'Entreprise XYZ',
-            dateDebut: '2024-03-01',
-            dateFin: '2024-04-30',
-            sujet: 'Développement d\'une application web',
-            encadrant: 'Dr. Smith',
-            contactNom: 'John Doe',
-            contactTel: '0612345678',
-            contactEmail: 'john@xyz.com'
-          },
-          documents: [
-            { id: 1, name: 'Attestation de stage.pdf', type: 'attestation', date: '2024-03-15' },
-            { id: 2, name: 'Rapport de stage.pdf', type: 'rapport', date: '2024-04-01' }
-          ],
-          notifications: [
-            { id: 1, message: 'Votre stage a été validé', date: '2024-03-20', read: false },
-            { id: 2, message: 'Nouveau message de votre encadrant', date: '2024-03-19', read: true }
-          ],
-          grades: [
-            { id: 1, subject: 'Rapport de stage', grade: 16, date: '2024-04-15' },
-            { id: 2, subject: 'Présentation', grade: 17, date: '2024-04-20' }
-          ]
-        };
-
-        setStageData(mockData.stage);
-        setDocuments(mockData.documents);
-        setNotifications(mockData.notifications);
-        setGrades(mockData.grades);
+        // Simuler un délai de chargement
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Vérifier si l'état du stage doit être réinitialisé (pas de stage soumis)
+        // En situation réelle, cette vérification serait faite côté serveur
+        const hasStage = localStorage.getItem('stageSubmitted') === 'true';
+        setStageSubmitted(hasStage);
+        
+        if (hasStage) {
+          // Récupérer les données du stage depuis le stockage local
+          const savedStageData = JSON.parse(localStorage.getItem('stageData') || '{}');
+          const savedStatus = localStorage.getItem('stageStatus') || 'en_attente';
+          
+          setStageData(savedStageData);
+          setStageStatus(savedStatus);
+          
+          // Charger d'autres données en fonction du statut du stage
+          if (savedStatus === 'valide') {
+            // Si le stage est validé, on charge des documents et des notes
+            setDocuments([
+              { id: 1, name: 'Attestation de stage.pdf', type: 'attestation', date: '2024-03-15' },
+              { id: 2, name: 'Rapport de stage.pdf', type: 'rapport', date: '2024-04-01' }
+            ]);
+            
+            setGrades([
+              { id: 1, subject: 'Rapport de stage', grade: 16, date: '2024-04-15' },
+              { id: 2, subject: 'Présentation', grade: 17, date: '2024-04-20' }
+            ]);
+            
+            setNotifications([
+              { id: 1, message: 'Votre stage a été validé', date: '2024-03-20', read: false },
+              { id: 2, message: 'Nouveau message de votre encadrant', date: '2024-03-19', read: true }
+            ]);
+          } else if (savedStatus === 'en_attente') {
+            // Si le stage est en attente, on affiche seulement des notifications
+            setNotifications([
+              { id: 1, message: 'Votre demande de stage est en cours d\'examen', date: '2024-03-18', read: false }
+            ]);
+          } else if (savedStatus === 'rejete') {
+            // Si le stage est rejeté, on affiche une notification de rejet
+            setNotifications([
+              { id: 1, message: 'Votre demande de stage a été rejetée. Veuillez la modifier et la soumettre à nouveau.', date: '2024-03-20', read: false }
+            ]);
+          }
+        } else {
+          // Réinitialiser les données si aucun stage n'est soumis
+          setStageData({
+            entreprise: '',
+            dateDebut: '',
+            dateFin: '',
+            sujet: '',
+            encadrant: '',
+            contactNom: '',
+            contactTel: '',
+            contactEmail: ''
+          });
+          setDocuments([]);
+          setGrades([]);
+          setNotifications([]);
+          setStageStatus('non_soumis');
+        }
       } catch (err) {
         setError('Erreur lors du chargement des données');
         console.error('Erreur:', err);
@@ -117,7 +149,8 @@ function Dashboard() {
 
           const resizedImage = canvas.toDataURL('image/jpeg', 0.8);
           setProfileImage(resizedImage);
-          // Ici, vous ajouterez l'appel à votre API pour sauvegarder l'image
+          // Enregistrer l'image dans le localStorage (simulation)
+          localStorage.setItem('profileImage', resizedImage);
         };
       };
       reader.readAsDataURL(file);
@@ -128,9 +161,31 @@ function Dashboard() {
     e.preventDefault();
     setLoading(true);
     try {
-      // Ici, vous ajouterez l'appel à votre API pour sauvegarder les données du stage
-      console.log('Données du stage:', stageData);
-      alert('Stage ajouté avec succès!');
+      // Simuler un délai d'envoi
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // Sauvegarder les données du stage dans le localStorage (simulation)
+      localStorage.setItem('stageData', JSON.stringify(stageData));
+      localStorage.setItem('stageSubmitted', 'true');
+      localStorage.setItem('stageStatus', 'en_attente');
+      
+      setStageSubmitted(true);
+      setStageStatus('en_attente');
+      
+      // Ajouter une notification
+      const newNotification = {
+        id: Date.now(),
+        message: 'Votre demande de stage a été soumise avec succès et est en cours d\'examen.',
+        date: new Date().toISOString().split('T')[0],
+        read: false
+      };
+      
+      setNotifications([newNotification]);
+      
+      // Rediriger vers l'accueil
+      setActiveTab('accueil');
+      
+      alert('Stage soumis avec succès! Votre demande est en cours d\'examen.');
     } catch (err) {
       setError('Erreur lors de l\'ajout du stage');
       console.error('Erreur:', err);
@@ -140,10 +195,24 @@ function Dashboard() {
   };
 
   const handleDocumentUpload = async (type, file) => {
+    if (!file) return;
+    
     setLoading(true);
     try {
-      // Ici, vous ajouterez l'appel à votre API pour téléverser le document
-      console.log('Document à téléverser:', { type, file });
+      // Simuler un délai d'envoi
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Créer un nouveau document
+      const newDocument = {
+        id: Date.now(),
+        name: file.name,
+        type,
+        date: new Date().toISOString().split('T')[0]
+      };
+      
+      // Ajouter le document à la liste
+      setDocuments(prev => [...prev, newDocument]);
+      
       alert('Document téléversé avec succès!');
     } catch (err) {
       setError('Erreur lors du téléversement du document');
@@ -159,15 +228,30 @@ function Dashboard() {
 
     setLoading(true);
     try {
-      // Ici, vous ajouterez l'appel à votre API pour envoyer le message
+      // Simuler un délai d'envoi
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       const message = {
         id: Date.now(),
         text: newMessage,
         sender: 'user',
         date: new Date().toISOString()
       };
-      setMessages([...messages, message]);
+      
+      setMessages(prev => [...prev, message]);
       setNewMessage('');
+      
+      // Simuler une réponse après un court délai
+      setTimeout(() => {
+        const response = {
+          id: Date.now() + 1,
+          text: `Merci pour votre message. Je vous répondrai dans les plus brefs délais.`,
+          sender: 'other',
+          date: new Date().toISOString()
+        };
+        
+        setMessages(prev => [...prev, response]);
+      }, 2000);
     } catch (err) {
       setError('Erreur lors de l\'envoi du message');
       console.error('Erreur:', err);
@@ -176,9 +260,49 @@ function Dashboard() {
     }
   };
 
+  // Fonction pour annuler/supprimer un stage
+  const handleCancelStage = async () => {
+    if (window.confirm('Êtes-vous sûr de vouloir annuler votre demande de stage ?')) {
+      setLoading(true);
+      try {
+        // Simuler un délai
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Réinitialiser les données
+        localStorage.removeItem('stageData');
+        localStorage.removeItem('stageSubmitted');
+        localStorage.removeItem('stageStatus');
+        
+        setStageData({
+          entreprise: '',
+          dateDebut: '',
+          dateFin: '',
+          sujet: '',
+          encadrant: '',
+          contactNom: '',
+          contactTel: '',
+          contactEmail: ''
+        });
+        
+        setStageSubmitted(false);
+        setStageStatus('non_soumis');
+        setDocuments([]);
+        setGrades([]);
+        setNotifications([]);
+        
+        alert('Votre demande de stage a été annulée.');
+      } catch (err) {
+        setError('Erreur lors de l\'annulation du stage');
+        console.error('Erreur:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   const renderContent = () => {
     if (loading) {
-      return <div className="loading">Chargement...</div>;
+      return <div className="loading">Chargement...<div className="spinner"></div></div>;
     }
 
     if (error) {
@@ -195,47 +319,126 @@ function Dashboard() {
                 🚪 Retour
               </button>
             </div>
-            <div className="status-section">
-              <h2>Statut de l'encadrement</h2>
-              <div className="status-card">
-                <div className="status-indicator pending"></div>
-                <p>En attente de validation</p>
+            
+            {!stageSubmitted ? (
+              <div className="empty-state">
+                <div className="empty-icon">📋</div>
+                <h3>Aucun stage soumis</h3>
+                <p>Vous n'avez pas encore soumis de demande de stage. Utilisez l'onglet "Ajouter un stage" pour soumettre votre demande.</p>
+                <button 
+                  className="action-btn" 
+                  onClick={() => setActiveTab('ajouter-stage')}
+                >
+                  Ajouter un stage maintenant
+                </button>
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="status-section">
+                  <h2>Statut de l'encadrement</h2>
+                  <div className="status-card">
+                    {stageStatus === 'en_attente' && (
+                      <>
+                        <div className="status-indicator pending"></div>
+                        <p>En attente de validation</p>
+                      </>
+                    )}
+                    {stageStatus === 'valide' && (
+                      <>
+                        <div className="status-indicator approved"></div>
+                        <p>Stage validé</p>
+                      </>
+                    )}
+                    {stageStatus === 'rejete' && (
+                      <>
+                        <div className="status-indicator rejected"></div>
+                        <p>Stage rejeté - Veuillez modifier votre demande</p>
+                      </>
+                    )}
+                  </div>
+                  
+                  <div className="actions-row">
+                    {stageStatus === 'en_attente' && (
+                      <button className="cancel-btn" onClick={handleCancelStage}>
+                        Annuler la demande
+                      </button>
+                    )}
+                    {stageStatus === 'rejete' && (
+                      <button 
+                        className="edit-btn" 
+                        onClick={() => setActiveTab('ajouter-stage')}
+                      >
+                        Modifier la demande
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-            <div className="stage-summary">
-              <h2>Résumé du stage</h2>
-              <div className="summary-card">
-                <p><strong>Entreprise :</strong> {stageData.entreprise || 'En attente de saisie'}</p>
-                <p><strong>Période :</strong> {stageData.dateDebut ? `${stageData.dateDebut} - ${stageData.dateFin}` : 'Non définie'}</p>
-                <p><strong>Sujet :</strong> {stageData.sujet || 'Non défini'}</p>
-              </div>
-            </div>
+                <div className="stage-summary">
+                  <h2>Résumé du stage</h2>
+                  <div className="summary-card">
+                    <p><strong>Entreprise :</strong> {stageData.entreprise}</p>
+                    <p><strong>Période :</strong> {stageData.dateDebut} - {stageData.dateFin}</p>
+                    <p><strong>Sujet :</strong> {stageData.sujet}</p>
+                    <p><strong>Encadrant :</strong> {stageData.encadrant}</p>
+                  </div>
+                </div>
 
-            <div className="recent-documents">
-              <h2>Documents récents</h2>
-              <div className="documents-list">
-                {documents.length > 0 ? (
-                  documents.map(doc => (
-                    <div key={doc.id} className="document-item">
-                      <span>📄</span>
-                      <span>{doc.name}</span>
-                      <span>{doc.date}</span>
+                {documents.length > 0 && (
+                  <div className="recent-documents">
+                    <h2>Documents récents</h2>
+                    <div className="documents-list">
+                      {documents.map(doc => (
+                        <div key={doc.id} className="document-item">
+                          <span>📄</span>
+                          <span>{doc.name}</span>
+                          <span>{doc.date}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))
-                ) : (
-                  <p>Aucun document téléversé</p>
+                  </div>
                 )}
-              </div>
-            </div>
+              </>
+            )}
           </div>
         );
 
       case 'ajouter-stage':
+        // Si un stage est déjà soumis et en attente ou validé, on affiche un message
+        if (stageSubmitted && (stageStatus === 'en_attente' || stageStatus === 'valide')) {
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
+                <h2>Ajouter un stage</h2>
+                <button className="logout-btn" onClick={handleLogout}>
+                  🚪 Retour
+                </button>
+              </div>
+              <div className="empty-state">
+                <div className="empty-icon">✓</div>
+                <h3>Vous avez déjà soumis un stage</h3>
+                <p>
+                  {stageStatus === 'en_attente' 
+                    ? "Votre demande de stage est en cours d'examen. Vous ne pouvez pas soumettre de nouvelle demande tant que celle-ci n'a pas été traitée."
+                    : "Votre stage a été validé. Vous ne pouvez pas soumettre de nouvelle demande."
+                  }
+                </p>
+                <button 
+                  className="action-btn" 
+                  onClick={() => setActiveTab('accueil')}
+                >
+                  Retour au tableau de bord
+                </button>
+              </div>
+            </div>
+          );
+        }
+        
+        // Si le stage est rejeté ou non soumis, on affiche le formulaire
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
-              <h2>Ajouter un stage</h2>
+              <h2>{stageStatus === 'rejete' ? 'Modifier votre demande de stage' : 'Ajouter un stage'}</h2>
               <button className="logout-btn" onClick={handleLogout}>
                 🚪 Retour
               </button>
@@ -313,12 +516,65 @@ function Dashboard() {
                   onChange={(e) => setStageData({...stageData, contactEmail: e.target.value})}
                 />
               </div>
-              <button type="submit" className="submit-btn">Soumettre</button>
+              <button type="submit" className="submit-btn">
+                {stageStatus === 'rejete' ? 'Soumettre à nouveau' : 'Soumettre'}
+              </button>
             </form>
           </div>
         );
 
       case 'documents':
+        // Si aucun stage n'est soumis, on affiche un message
+        if (!stageSubmitted) {
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
+                <h2>Téléversement de documents</h2>
+                <button className="logout-btn" onClick={handleLogout}>
+                  🚪 Retour
+                </button>
+              </div>
+              <div className="empty-state">
+                <div className="empty-icon">📑</div>
+                <h3>Aucun stage soumis</h3>
+                <p>Vous devez d'abord soumettre une demande de stage avant de pouvoir téléverser des documents.</p>
+                <button 
+                  className="action-btn" 
+                  onClick={() => setActiveTab('ajouter-stage')}
+                >
+                  Ajouter un stage maintenant
+                </button>
+              </div>
+            </div>
+          );
+        }
+        
+        // Si le stage n'est pas validé, on affiche un message
+        if (stageStatus !== 'valide') {
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
+                <h2>Téléversement de documents</h2>
+                <button className="logout-btn" onClick={handleLogout}>
+                  🚪 Retour
+                </button>
+              </div>
+              <div className="empty-state">
+                <div className="empty-icon">⏳</div>
+                <h3>Stage en attente</h3>
+                <p>Vous ne pouvez pas téléverser de documents tant que votre stage n'est pas validé.</p>
+                <button 
+                  className="action-btn" 
+                  onClick={() => setActiveTab('accueil')}
+                >
+                  Retour au tableau de bord
+                </button>
+              </div>
+            </div>
+          );
+        }
+        
+        // Si le stage est validé, on affiche la section de téléversement
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
@@ -335,7 +591,12 @@ function Dashboard() {
                   accept=".pdf,.doc,.docx"
                   onChange={(e) => handleDocumentUpload('attestation', e.target.files[0])}
                 />
-                <button className="upload-btn">Téléverser</button>
+                <button 
+                  className="upload-btn"
+                  onClick={() => document.querySelector('.upload-card:nth-child(1) input[type="file"]').click()}
+                >
+                  Sélectionner un fichier
+                </button>
               </div>
               <div className="upload-card">
                 <h3>Rapport de stage</h3>
@@ -343,8 +604,14 @@ function Dashboard() {
                   type="file" 
                   accept=".pdf,.doc,.docx"
                   onChange={(e) => handleDocumentUpload('rapport', e.target.files[0])}
+                  style={{ display: 'none' }}
                 />
-                <button className="upload-btn">Téléverser</button>
+                <button 
+                  className="upload-btn"
+                  onClick={() => document.querySelector('.upload-card:nth-child(2) input[type="file"]').click()}
+                >
+                  Sélectionner un fichier
+                </button>
               </div>
               <div className="upload-card">
                 <h3>Présentation finale</h3>
@@ -352,8 +619,14 @@ function Dashboard() {
                   type="file" 
                   accept=".pdf,.ppt,.pptx"
                   onChange={(e) => handleDocumentUpload('presentation', e.target.files[0])}
+                  style={{ display: 'none' }}
                 />
-                <button className="upload-btn">Téléverser</button>
+                <button 
+                  className="upload-btn"
+                  onClick={() => document.querySelector('.upload-card:nth-child(3) input[type="file"]').click()}
+                >
+                  Sélectionner un fichier
+                </button>
               </div>
               <div className="upload-card">
                 <h3>Fiche de notation</h3>
@@ -361,10 +634,31 @@ function Dashboard() {
                   type="file" 
                   accept=".pdf"
                   onChange={(e) => handleDocumentUpload('notation', e.target.files[0])}
+                  style={{ display: 'none' }}
                 />
-                <button className="upload-btn">Téléverser</button>
+                <button 
+                  className="upload-btn"
+                  onClick={() => document.querySelector('.upload-card:nth-child(4) input[type="file"]').click()}
+                >
+                  Sélectionner un fichier
+                </button>
               </div>
             </div>
+            
+            {documents.length > 0 && (
+              <div className="uploaded-documents">
+                <h3>Documents téléversés</h3>
+                <div className="documents-list">
+                  {documents.map(doc => (
+                    <div key={doc.id} className="document-item">
+                      <span>📄</span>
+                      <span>{doc.name}</span>
+                      <span>{doc.date}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         );
 
@@ -389,11 +683,10 @@ function Dashboard() {
                   </div>
                 ))
               ) : (
-                <div className="notification-item">
-                  <div className="notification-icon">📢</div>
-                  <div className="notification-content">
-                    <p>Aucune notification</p>
-                  </div>
+                <div className="empty-state">
+                  <div className="empty-icon">🔔</div>
+                  <h3>Aucune notification</h3>
+                  <p>Vous n'avez pas de notifications pour le moment.</p>
                 </div>
               )}
             </div>
@@ -401,6 +694,35 @@ function Dashboard() {
         );
 
       case 'notes':
+        if (!stageSubmitted || stageStatus !== 'valide') {
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
+                <h2>Notes</h2>
+                <button className="logout-btn" onClick={handleLogout}>
+                  🚪 Retour
+                </button>
+              </div>
+              <div className="empty-state">
+                <div className="empty-icon">📊</div>
+                <h3>Aucune note disponible</h3>
+                <p>{!stageSubmitted 
+                  ? "Vous devez d'abord soumettre une demande de stage avant de pouvoir consulter vos notes."
+                  : "Votre stage doit être validé avant que les notes ne soient disponibles."
+                }</p>
+                {!stageSubmitted && (
+                  <button 
+                    className="action-btn" 
+                    onClick={() => setActiveTab('ajouter-stage')}
+                  >
+                    Ajouter un stage maintenant
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+        
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
@@ -419,13 +741,41 @@ function Dashboard() {
                   </div>
                 ))
               ) : (
-                <p>Aucune note disponible</p>
+                <div className="empty-state">
+                  <div className="empty-icon">📊</div>
+                  <h3>Aucune note disponible</h3>
+                  <p>Les notes seront disponibles ici lorsque votre encadrant les aura saisies.</p>
+                </div>
               )}
             </div>
           </div>
         );
 
       case 'messagerie':
+        if (!stageSubmitted) {
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
+                <h2>Messagerie</h2>
+                <button className="logout-btn" onClick={handleLogout}>
+                  🚪 Retour
+                </button>
+              </div>
+              <div className="empty-state">
+                <div className="empty-icon">💬</div>
+                <h3>Messagerie non disponible</h3>
+                <p>Vous devez d'abord soumettre une demande de stage avant de pouvoir utiliser la messagerie.</p>
+                <button 
+                  className="action-btn" 
+                  onClick={() => setActiveTab('ajouter-stage')}
+                >
+                  Ajouter un stage maintenant
+                </button>
+              </div>
+            </div>
+          );
+        }
+        
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
@@ -442,7 +792,7 @@ function Dashboard() {
                   onClick={() => setSelectedContact('encadrant')}
                 >
                   <span>👨‍🏫</span>
-                  <span>Encadrant</span>
+                  <span>{stageData.encadrant || 'Encadrant'}</span>
                 </div>
                 <div 
                   className={`contact-item ${selectedContact === 'admin' ? 'active' : ''}`}
@@ -456,15 +806,19 @@ function Dashboard() {
                 {selectedContact ? (
                   <>
                     <div className="messages-list">
-                      {messages.map(message => (
-                        <div 
-                          key={message.id} 
-                          className={`message ${message.sender === 'user' ? 'sent' : 'received'}`}
-                        >
-                          <p>{message.text}</p>
-                          <span className="message-date">{message.date}</span>
-                        </div>
-                      ))}
+                      {messages.length > 0 ? (
+                        messages.map(message => (
+                          <div 
+                            key={message.id} 
+                            className={`message ${message.sender === 'user' ? 'sent' : 'received'}`}
+                          >
+                            <p>{message.text}</p>
+                            <span className="message-date">{new Date(message.date).toLocaleString()}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="no-messages">Aucun message. Commencez la conversation!</p>
+                      )}
                     </div>
                     <form className="message-form" onSubmit={handleSendMessage}>
                       <input
@@ -488,6 +842,23 @@ function Dashboard() {
         return null;
     }
   };
+
+  // Fonction pour simuler la validation du stage (pour la démonstration)
+  useEffect(() => {
+    // Récupérer le profile image s'il existe dans localStorage
+    const savedImage = localStorage.getItem('profileImage');
+    if (savedImage) {
+      setProfileImage(savedImage);
+    }
+    
+    // Ajouter des boutons de simulation dans la console pour tester les différents états
+    if (process.env.NODE_ENV === 'development') {
+      console.log('%c👨‍💻 Mode développement: Vous pouvez simuler différentes actions:', 'color: #4CAF50; font-weight: bold;');
+      console.log('%c- Pour valider un stage:', 'color: #2196F3', '() => { localStorage.setItem("stageStatus", "valide"); window.location.reload(); }');
+      console.log('%c- Pour rejeter un stage:', 'color: #F44336', '() => { localStorage.setItem("stageStatus", "rejete"); window.location.reload(); }');
+      console.log('%c- Pour réinitialiser:', 'color: #FF9800', '() => { localStorage.removeItem("stageSubmitted"); localStorage.removeItem("stageData"); localStorage.removeItem("stageStatus"); window.location.reload(); }');
+    }
+  }, []);
 
   return (
     <div className="dashboard-container">

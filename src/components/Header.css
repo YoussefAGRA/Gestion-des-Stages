@@ -1,8 +1,8 @@
 /* src/Header.css */
 :root {
-    --primary: #8348E5;
-    --secondary: #2E3047;
-    --dark-bg: #10101A;
+    --primary: #1a5f7a;
+    --secondary: #002b5b;
+    --dark-bg: #001c40;
     --text-light: #ffffff;
     --text-secondary: #adb5bd;
   }
@@ -100,8 +100,8 @@
   }
   
   .navbar .navbar-right .sign-in-btn:hover {
-    background-color: #191927;
-    border-color: #7038d1;
+    background-color: #12465c;
+    border-color: #12465c;
   }
   
   @media (max-width: 768px) {
