@@ -25,6 +25,15 @@ function Login() {
   const handleSubmit = (e) => {
     e.preventDefault();
     console.log('Form submitted:', { userType, ...formData });
+    
+    // Redirection vers le dashboard approprié selon le type d'utilisateur
+    if (userType === 'etudiant') {
+      navigate('/student/dashboard');
+    } else if (userType === 'enseignant') {
+      navigate('/teacher/dashboard');
+    } else if (userType === 'admin') {
+      navigate('/admin/dashboard');
+    }
   };
 
   return (
@@ -40,12 +49,12 @@ function Login() {
               <div className="type-card" onClick={() => handleUserTypeSelect('etudiant')}>
                 <div className="card-icon">👨‍🎓</div>
                 <h4>Étudiant</h4>
-                <p>Accédez à votre espace étudiant</p>
+                <p>Connectez-vous avec votre email académique</p>
               </div>
               <div className="type-card" onClick={() => handleUserTypeSelect('enseignant')}>
                 <div className="card-icon">👨‍🏫</div>
                 <h4>Enseignant</h4>
-                <p>Accédez à votre espace enseignant</p>
+                <p>Connectez-vous avec votre email</p>
               </div>
               <div className="type-card" onClick={() => handleUserTypeSelect('admin')}>
                 <div className="card-icon">👨‍💼</div>
@@ -57,7 +66,9 @@ function Login() {
         ) : (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="form-group">
-              <label>Email</label>
+              <label>
+                {userType === 'etudiant' ? 'Email académique' : 'Email'}
+              </label>
               <input
                 type="email"
                 name="email"
