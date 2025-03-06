@@ -11,17 +11,35 @@ function Home() {
 
   return (
     <div className="home-container">
-      {/* Section Hero */}
-      <section className="hero-section">
-        <div className="hero-content">
-          <h1>Gestion des Stages Simplifiée</h1>
-          <p>Une plateforme intuitive pour gérer vos projets de fin d'études de A à Z</p>
-          <div className="cta-buttons">
-            <button className="primary-btn" onClick={handleRegisterClick}>Commencer</button>
-            <button className="secondary-btn">En savoir plus</button>
-          </div>
-        </div>
-      </section>
+     <div className="home-container">
+    {/* Section Hero */}
+  <section className="hero-section" style={{
+    backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('src/assets/back.jpg')",
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+    position: "relative"
+  }}>
+    {/* Optional overlay for better text visibility */}
+    <div className="overlay" style={{
+      position: "absolute",
+      top: 0,
+      left: 0,
+      width: "100%",
+      height: "100%",
+      backgroundColor: "rgba(0, 0, 0, 0.4)"
+    }}></div>
+    
+    <div className="hero-content" style={{ position: "relative", zIndex: 1 }}>
+      <h1>Gestion des Stages Simplifiée</h1>
+      <p>Une plateforme intuitive pour gérer vos projets de fin d'études de A à Z</p>
+      <div className="cta-buttons">
+        <button className="primary-btn" onClick={handleRegisterClick}>Commencer</button>
+        <button className="secondary-btn">En savoir plus</button>
+      </div>
+    </div>
+  </section>
+</div>
 
       {/* Section Utilisateurs */}
       <section className="users-section">
@@ -86,7 +104,13 @@ function Home() {
       </section>
 
       {/* Section Contact */}
-      <section className="contact-section">
+      <section className="contact-section" style={{
+        backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('src/assets/back2.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        position: "relative"
+      }}>
         <h2>Prêt à Commencer ?</h2>
         <p>Rejoignez notre plateforme dès aujourd'hui</p>
         <button className="primary-btn" onClick={handleRegisterClick}>
