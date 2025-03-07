@@ -9,6 +9,7 @@ import Register from './components/Register';
 import Login from './components/Login';
 import Dashboard from './components/student/Dashboard';
 import PageTransition from './components/PageTransition';
+import AdminDashboard from './components/admin/AdminDashboard';
 
 function AppContent() {
   const location = useLocation();
@@ -49,6 +50,14 @@ function AppContent() {
             element={
               <PageTransition>
                 <Dashboard />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/admin/dashboard" 
+            element={
+              <PageTransition>
+                <AdminDashboard />
               </PageTransition>
             } 
           />
