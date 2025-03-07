@@ -7,6 +7,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { AnimatePresence } from 'framer-motion';
 import Register from './components/Register';
 import Login from './components/Login';
+import Contact from './components/Contact';
 import StudentDashboard from './components/student/Dashboard';
 import TeacherDashboard from './components/teacher/Dashboard';
 import PageTransition from './components/PageTransition';
@@ -42,6 +43,14 @@ function AppContent() {
             element={
               <PageTransition>
                 <Login />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/contact" 
+            element={
+              <PageTransition>
+                <Contact />
               </PageTransition>
             } 
           />

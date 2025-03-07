@@ -1,8 +1,15 @@
 // src/components/Footer.jsx
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Footer.css';
 
 function Footer() {
+  const navigate = useNavigate();
+
+  const handleNavigation = (path) => {
+    navigate(path);
+  };
+
   return (
     <footer className="footer">
       <div className="footer-content">
@@ -14,19 +21,19 @@ function Footer() {
         <div className="footer-section">
           <h4>Liens Rapides</h4>
           <ul>
-            <li><a href="/">Accueil</a></li>
-            <li><a href="/register">Inscription</a></li>
-            <li><a href="/about">À propos</a></li>
-            <li><a href="/contact">Contact</a></li>
+            <li><a href="#" onClick={() => handleNavigation('/')}>Accueil</a></li>
+            <li><a href="#" onClick={() => handleNavigation('/register')}>Inscription</a></li>
+            <li><a href="#" onClick={() => handleNavigation('/about')}>À propos</a></li>
+            <li><a href="#" onClick={() => handleNavigation('/contact')}>Contact</a></li>
           </ul>
         </div>
 
         <div className="footer-section">
           <h4>Contact</h4>
           <ul>
-            <li>Email: contact@stages.com</li>
-            <li>Téléphone: +212 XXX XXX XXX</li>
-            <li>Adresse: Votre Université</li>
+            <li>Email: contact@stages-university.ma</li>
+            <li>Téléphone: +212 5XX XX XX XX</li>
+            <li>Adresse: Université, Agadir</li>
           </ul>
         </div>
       </div>

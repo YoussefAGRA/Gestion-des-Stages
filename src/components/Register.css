@@ -8,7 +8,7 @@ body {
 
 .register-container {
   max-width: 900px;
-  margin: 2rem auto;
+  margin: 2rem auto 4rem auto;
   padding: 1rem;
   min-height: fit-content;
   background: linear-gradient(135deg, #002b5b 0%, #001c40 100%);
