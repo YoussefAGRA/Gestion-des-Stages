@@ -9,6 +9,7 @@ import Register from './components/Register';
 import Login from './components/Login';
 import StudentDashboard from './components/student/Dashboard';
 import TeacherDashboard from './components/teacher/Dashboard';
+import Contact from './components/Contact';
 import PageTransition from './components/PageTransition';
 
 function AppContent() {
@@ -42,6 +43,14 @@ function AppContent() {
             element={
               <PageTransition>
                 <Login />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/contact" 
+            element={
+              <PageTransition>
+                <Contact />
               </PageTransition>
             } 
           />

@@ -14,19 +14,23 @@ function Header() {
     navigate('/login');
   };
 
+  const handleContactClick = () => {
+    navigate('/contact');
+  };
+
   return (
     <nav className="navbar">
       <div className="navbar-left">
         <img src="src/assets/stage.png" alt="logo" />
         <div className="nav-links">
            <div className="dropdown">
-            <button className="dropdown-btn"> Acceuil</button>
+            <button className="dropdown-btn" onClick={() => navigate('/')}> Acceuil</button>
           </div>
           <div className="dropdown">
             <button className="dropdown-btn"> À propos</button>
           </div>
           <div className="dropdown">
-            <button className="dropdown-btn">Contact</button>
+            <button className="dropdown-btn" onClick={handleContactClick}>Contact</button>
           </div>
         </div>
       </div>
