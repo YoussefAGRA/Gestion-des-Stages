@@ -415,3 +415,216 @@ td[data-type="note"] {
 .chat-messages::-webkit-scrollbar-thumb:hover {
   background: #404552;
 }
+
+/* Messagerie */
+.messaging-section {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1rem;
+  height: calc(100vh - 200px);
+  min-height: 500px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.contacts-list {
+  background: rgba(15, 23, 42, 0.7);
+  padding: 1rem;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-y: auto;
+}
+
+.contacts-list h3 {
+  margin: 0 0 1rem 0;
+  color: #ffffff;
+  font-size: 1.1rem;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 0.5rem;
+}
+
+.contact-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.contact-item.active {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.contact-avatar {
+  font-size: 1.5rem;
+}
+
+.contact-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-name {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.contact-status {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.contact-item.en_ligne .contact-status {
+  color: #22c55e;
+}
+
+.contact-item.hors_ligne .contact-status {
+  color: #94a3b8;
+}
+
+.messages-area {
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.messages-header {
+  padding: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.messages-header h3 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.messages-list {
+  flex: 1;
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.message {
+  max-width: 70%;
+  padding: 0.8rem;
+  border-radius: 0.5rem;
+  position: relative;
+  word-wrap: break-word;
+}
+
+.message.sent {
+  background: rgba(59, 130, 246, 0.2);
+  align-self: flex-end;
+  border-bottom-right-radius: 0;
+}
+
+.message.received {
+  background: rgba(255, 255, 255, 0.1);
+  align-self: flex-start;
+  border-bottom-left-radius: 0;
+}
+
+.message p {
+  margin: 0;
+  color: #ffffff;
+}
+
+.message-date {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  position: absolute;
+  bottom: -1.2rem;
+  right: 0;
+}
+
+.message-form {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.message-form input {
+  flex: 1;
+  padding: 0.8rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.7);
+  color: #ffffff;
+}
+
+.message-form button {
+  padding: 0.8rem 1.5rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.message-form button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0.5rem;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  margin: auto;
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.empty-state p {
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* Responsive Design pour la messagerie */
+@media (max-width: 768px) {
+  .messaging-section {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .contacts-list {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    max-height: 300px;
+  }
+
+  .messages-list {
+    max-height: 400px;
+  }
+
+  .message {
+    max-width: 85%;
+  }
+
+  .message-form {
+    flex-direction: column;
+  }
+
+  .message-form input,
+  .message-form button {
+    width: 100%;
+  }
+}

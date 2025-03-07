@@ -114,11 +114,14 @@ const EditModal = ({
 
 // Modify the ChatMessage component to be simpler:
 const ChatMessage = ({ message }) => (
-  <div className={`chat-message ${message.isAdmin ? 'admin' : 'student'}`}>
-    <div className="message-content">
-      <p>{message.text}</p>
-      <span className="message-time">{message.time}</span>
-    </div>
+  <div className={`message ${message.sender === 'admin' ? 'sent' : 'received'}`}>
+    {message.sender === 'student' && (
+      <div className="message-sender">{message.studentName}</div>
+    )}
+    <p>{message.text}</p>
+    <span className="message-date">
+      {new Date(message.date).toLocaleTimeString()}
+    </span>
   </div>
 );
 
@@ -153,18 +156,45 @@ function AdminDashboard() {
     note: ''
   });
 
-  // Modify the messages state to be simpler:
-  const [messages, setMessages] = useState([
-    { id: 1, text: 'Bonjour, j\'ai une question concernant mon stage.', time: '10:30', isAdmin: false },
-    { id: 2, text: 'Bien sûr, je peux vous aider. Quelle est votre question ?', time: '10:32', isAdmin: true },
+  // Update the messages state to include contacts
+  const [contacts, setContacts] = useState([
+    {
+      id: 1,
+      nom: 'Jean Dupont',
+      status: 'en_ligne',
+      avatar: '👨‍🎓',
+      messages: [
+        {
+          id: 1,
+          text: 'Bonjour, j\'ai une question concernant mon stage.',
+          date: '2024-03-20T10:30:00',
+          sender: 'student'
+        },
+        {
+          id: 2,
+          text: 'Bien sûr, je peux vous aider. Quelle est votre question ?',
+          date: '2024-03-20T10:35:00',
+          sender: 'admin'
+        }
+      ]
+    },
+    {
+      id: 2,
+      nom: 'Marie Martin',
+      status: 'hors_ligne',
+      avatar: '👩‍🎓',
+      messages: [
+        {
+          id: 1,
+          text: 'J\'ai soumis mon rapport final.',
+          date: '2024-03-19T15:20:00',
+          sender: 'student'
+        }
+      ]
+    }
   ]);
+  const [selectedContact, setSelectedContact] = useState(null);
   const [newMessage, setNewMessage] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [students] = useState([
-    { id: 1, name: 'Jean Dupont', unread: 2 },
-    { id: 2, name: 'Marie Martin', unread: 1 },
-    { id: 3, name: 'Sophie Bernard', unread: 0 }
-  ]);
 
   // Check if we're on the admin route
   useEffect(() => {
@@ -296,19 +326,29 @@ function AdminDashboard() {
     setShowViewModal(true);
   };
 
-  // Add this new function to handle sending messages
+  // Update the handleSendMessage function
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (newMessage.trim()) {
-      const newMsg = {
-        id: Date.now(),
-        text: newMessage,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isAdmin: true
-      };
-      setMessages(prev => [...prev, newMsg]);
-      setNewMessage('');
-    }
+    if (!newMessage.trim() || !selectedContact) return;
+
+    const newMsg = {
+      id: Date.now(),
+      text: newMessage,
+      date: new Date().toISOString(),
+      sender: 'admin'
+    };
+
+    setContacts(contacts.map(contact =>
+      contact.id === selectedContact.id
+        ? { ...contact, messages: [...contact.messages, newMsg] }
+        : contact
+    ));
+
+    setNewMessage('');
+  };
+
+  const handleContactSelect = (contact) => {
+    setSelectedContact(contact);
   };
 
   const renderContent = () => {
@@ -450,24 +490,61 @@ function AdminDashboard() {
             <div className="dashboard-header">
               <h2>Messages</h2>
             </div>
-            <div className="chat-container">
-              <div className="chat-messages">
-                {messages.map(message => (
-                  <ChatMessage key={message.id} message={message} />
+            <div className="messaging-section">
+              <div className="contacts-list">
+                <h3>Étudiants</h3>
+                {contacts.map(contact => (
+                  <div
+                    key={contact.id}
+                    className={`contact-item ${selectedContact?.id === contact.id ? 'active' : ''} ${contact.status}`}
+                    onClick={() => handleContactSelect(contact)}
+                  >
+                    <span className="contact-avatar">{contact.avatar}</span>
+                    <div className="contact-info">
+                      <span className="contact-name">{contact.nom}</span>
+                      <span className="contact-status">
+                        {contact.status === 'en_ligne' ? 'En ligne' : 'Hors ligne'}
+                      </span>
+                    </div>
+                  </div>
                 ))}
               </div>
-              <form className="chat-form" onSubmit={handleSendMessage}>
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Tapez votre message..."
-                  className="chat-input"
-                />
-                <button type="submit" className="chat-send-btn">
-                  Envoyer ��
-                </button>
-              </form>
+              <div className="messages-area">
+                {selectedContact ? (
+                  <>
+                    <div className="messages-header">
+                      <h3>{selectedContact.nom}</h3>
+                    </div>
+                    <div className="messages-list">
+                      {selectedContact.messages.map(message => (
+                        <div
+                          key={message.id}
+                          className={`message ${message.sender === 'admin' ? 'sent' : 'received'}`}
+                        >
+                          <p>{message.text}</p>
+                          <span className="message-date">
+                            {new Date(message.date).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <form className="message-form" onSubmit={handleSendMessage}>
+                      <input
+                        type="text"
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        placeholder="Écrivez votre message..."
+                      />
+                      <button type="submit">Envoyer</button>
+                    </form>
+                  </>
+                ) : (
+                  <div className="empty-state">
+                    <div className="empty-state-icon">💬</div>
+                    <p>Sélectionnez un étudiant pour commencer une conversation</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         );
