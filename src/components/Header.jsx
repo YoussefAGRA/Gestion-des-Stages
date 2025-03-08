@@ -21,7 +21,7 @@ function Header() {
   return (
     <nav className="navbar">
       <div className="navbar-left">
-        <img src="src/assets/stage.png" alt="logo" />
+        <img src="src/assets/images/logo.png" alt="logo" />
         <div className="nav-links">
            <div className="dropdown">
             <button className="dropdown-btn" onClick={() => navigate('/')}> Acceuil</button>
