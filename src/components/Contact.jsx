@@ -62,7 +62,11 @@ function Contact() {
               <div className="info-icon">📍</div>
               <div className="info-text">
                 <h3>Adresse</h3>
+<<<<<<< HEAD
                 <p>123 Rue des Universités<br />Nador, Maroc</p>
+=======
+                <p>123 Rue des Universités<br />Agadir, Maroc</p>
+>>>>>>> master
               </div>
             </div>
             
@@ -159,4 +163,8 @@ function Contact() {
   );
 }
 
+<<<<<<< HEAD
 export default Contact;
+=======
+export default Contact; 
+>>>>>>> master
