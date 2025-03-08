@@ -16,7 +16,7 @@ function RegisterHeader() {
   return (
     <nav className="navbar">
       <div className="navbar-left">
-        <img src="src/assets/stage.png" alt="logo" onClick={handleHomeClick} style={{ cursor: 'pointer' }} />
+        <img src="src/assets/images/logo.png" alt="logo" onClick={handleHomeClick} style={{ cursor: 'pointer' }} />
         <div className="nav-links">
           <div className="dropdown">
             <button className="dropdown-btn" onClick={handleHomeClick}>Acceuil</button>

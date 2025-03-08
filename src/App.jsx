@@ -10,7 +10,6 @@ import Login from './components/Login';
 import Contact from './components/Contact';
 import StudentDashboard from './components/student/Dashboard';
 import TeacherDashboard from './components/teacher/Dashboard';
-import Contact from './components/Contact';
 import PageTransition from './components/PageTransition';
 import AdminDashboard from './components/admin/AdminDashboard';
 
