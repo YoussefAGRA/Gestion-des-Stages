@@ -11,6 +11,7 @@ import Contact from './components/Contact';
 import StudentDashboard from './components/student/Dashboard';
 import TeacherDashboard from './components/teacher/Dashboard';
 import PageTransition from './components/PageTransition';
+import ApiTest from './components/ApiTest';
 
 function AppContent() {
   const location = useLocation();
@@ -67,6 +68,14 @@ function AppContent() {
             element={
               <PageTransition>
                 <TeacherDashboard />
+              </PageTransition>
+            } 
+          />
+          <Route 
+            path="/api-test" 
+            element={
+              <PageTransition>
+                <ApiTest />
               </PageTransition>
             } 
           />
