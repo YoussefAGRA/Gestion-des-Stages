@@ -26,6 +26,15 @@ function Dashboard() {
   const [error, setError] = useState(null);
   const [stageSubmitted, setStageSubmitted] = useState(false);
   const [stageStatus, setStageStatus] = useState('non_soumis'); // 'non_soumis', 'en_attente', 'valide', 'rejete'
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
 
   // Simuler le chargement des données depuis la base de données
   useEffect(() => {
@@ -298,6 +307,11 @@ function Dashboard() {
         setLoading(false);
       }
     }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const renderContent = () => {
@@ -838,6 +852,137 @@ function Dashboard() {
           </div>
         );
 
+      case 'parametres':
+        return (
+          <div className="dashboard-content">
+            <div className="dashboard-header">
+              <h2>Paramètres</h2>
+              <button className="logout-btn" onClick={handleLogout}>
+                🚪 Retour
+              </button>
+            </div>
+            
+            <div className="settings-section">
+              <h3>Photo de profil</h3>
+              <div className="profile-image-section">
+                <div className="profile-image-wrapper">
+                  {profileImage ? (
+                    <img 
+                      src={profileImage} 
+                      alt="Profile" 
+                      className="profile-image"
+                    />
+                  ) : (
+                    <div className="profile-image-placeholder">
+                      👤
+                    </div>
+                  )}
+                </div>
+                <label htmlFor="profile-image-input" className="profile-image-upload">
+                  <span>Changer la photo</span>
+                  <input
+                    type="file"
+                    id="profile-image-input"
+                    accept="image/jpeg,image/png,image/jpg"
+                    onChange={handleImageChange}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <form className="settings-form">
+              <h3>Informations personnelles</h3>
+              <div className="form-group">
+                <label>Prénom</label>
+                <input
+                  type="text"
+                  name="firstName"
+                  value={formData?.firstName || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Nom</label>
+                <input
+                  type="text"
+                  name="lastName"
+                  value={formData?.lastName || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData?.email || ''}
+                  disabled={true}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Téléphone</label>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={formData?.phone || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <button type="submit" className="submit-btn" disabled={loading}>
+                {loading ? 'Mise à jour...' : 'Mettre à jour le profil'}
+              </button>
+            </form>
+
+            <form className="settings-form">
+              <h3>Modifier le mot de passe</h3>
+              <div className="form-group">
+                <label>Mot de passe actuel</label>
+                <input
+                  type="password"
+                  name="currentPassword"
+                  value={formData?.currentPassword || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Nouveau mot de passe</label>
+                <input
+                  type="password"
+                  name="newPassword"
+                  value={formData?.newPassword || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Confirmer le nouveau mot de passe</label>
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={formData?.confirmPassword || ''}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                />
+              </div>
+
+              <button type="submit" className="submit-btn" disabled={loading}>
+                {loading ? 'Mise à jour...' : 'Modifier le mot de passe'}
+              </button>
+            </form>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -864,10 +1009,7 @@ function Dashboard() {
     <div className="dashboard-container">
       <div className="sidebar">
         <div className="sidebar-header">
-          <h2>Dashboard Étudiant</h2>
-        </div>
-        <div className="profile-section">
-          <div className="profile-image-container">
+          <div className="profile-section" onClick={() => setActiveTab('parametres')}>
             <div className="profile-image-wrapper">
               {profileImage ? (
                 <img 
@@ -881,17 +1023,8 @@ function Dashboard() {
                 </div>
               )}
             </div>
-            <label htmlFor="profile-image-input" className="profile-image-upload">
-              <span>Changer la photo</span>
-              <input
-                type="file"
-                id="profile-image-input"
-                accept="image/jpeg,image/png,image/jpg"
-                onChange={handleImageChange}
-                style={{ display: 'none' }}
-              />
-            </label>
           </div>
+          <h2>Dashboard Étudiant</h2>
         </div>
         <nav className="sidebar-nav">
           <button 
@@ -929,6 +1062,12 @@ function Dashboard() {
             onClick={() => setActiveTab('messagerie')}
           >
             💬 Messagerie
+          </button>
+          <button 
+            className={`nav-item ${activeTab === 'parametres' ? 'active' : ''}`}
+            onClick={() => setActiveTab('parametres')}
+          >
+            ⚙️ Paramètres
           </button>
         </nav>
       </div>
