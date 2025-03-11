@@ -74,48 +74,64 @@ function Register() {
     setLoading(true);
     setError('');
 
-    // Validation commune
-    if (!formData.firstName.trim() || !formData.lastName.trim() || 
-        !formData.email.trim() || !formData.password || !formData.confirmPassword) {
-      setError('Tous les champs marqués * sont obligatoires');
-      setLoading(false);
-      return;
-    }
-
-    // Validation spécifique pour les étudiants
-    if (userType === 'etudiant') {
-      if (!formData.cin || !formData.codeMassar || !formData.filiere || !formData.annee) {
-        setError('Tous les champs sont obligatoires pour les étudiants');
+    try {
+      // Validation commune
+      if (!formData.firstName.trim() || !formData.lastName.trim() || 
+          !formData.email.trim() || !formData.password || !formData.confirmPassword) {
+        setError('Tous les champs marqués * sont obligatoires');
         setLoading(false);
         return;
       }
-    }
 
-    // Validation spécifique pour les enseignants
-    if (userType === 'enseignant' && !formData.departement) {
-      setError('Le département est obligatoire pour les enseignants');
-      setLoading(false);
-      return;
-    }
+      // Validation spécifique pour les étudiants
+      if (userType === 'etudiant') {
+        if (!formData.cin || !formData.codeMassar || !formData.filiere || !formData.annee) {
+          setError('Tous les champs sont obligatoires pour les étudiants');
+          setLoading(false);
+          return;
+        }
+      }
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Les mots de passe ne correspondent pas');
-      setLoading(false);
-      return;
-    }
+      // Validation spécifique pour les enseignants
+      if (userType === 'enseignant' && !formData.departement) {
+        setError('Le département est obligatoire pour les enseignants');
+        setLoading(false);
+        return;
+      }
 
-    try {
-      const response = await axios.post('http://localhost:5001/api/auth/register', {
+      if (formData.password !== formData.confirmPassword) {
+        setError('Les mots de passe ne correspondent pas');
+        setLoading(false);
+        return;
+      }
+
+      // Ajout de logs pour déboguer
+      console.log('Données du formulaire avant envoi:', {
         ...formData,
         userType
       });
 
+      const response = await axios.post('http://localhost:5001/api/auth/register', {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        password: formData.password,
+        userType: userType,
+        ...(userType === 'etudiant' && {
+          cin: formData.cin,
+          codeMassar: formData.codeMassar,
+          filiere: formData.filiere,
+          annee: formData.annee
+        }),
+        ...(userType === 'enseignant' && {
+          departement: formData.departement
+        })
+      });
+
       if (response.data.success) {
-        // Stocker les informations de l'utilisateur
         localStorage.setItem('token', response.data.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.data.user));
 
-        // Redirection basée sur le type d'utilisateur
         switch (userType) {
           case 'etudiant':
             navigate('/student/dashboard', { 
@@ -138,7 +154,7 @@ function Register() {
         }
       }
     } catch (error) {
-      console.log('Erreur complète:', error);
+      console.error('Erreur détaillée:', error.response?.data);
       setError(
         error.response?.data?.message || 
         'Une erreur est survenue lors de l\'inscription'
