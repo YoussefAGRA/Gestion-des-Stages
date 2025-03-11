@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import './Login.css';
 import RegisterHeader from './RegisterHeader';
@@ -99,7 +99,7 @@ function Login() {
 
   return (
     <>
-      {!userType && <RegisterHeader />}
+      <RegisterHeader />
       <div className="login-container">
         <h2>Connexion</h2>
         
@@ -182,6 +182,13 @@ function Login() {
             >
               Accueil
             </button>
+            {userType !== 'admin' && (
+              <div className="auth-links">
+                <p className="register-link">
+                  Vous n'avez pas de compte ? <Link to="/register">Inscrivez-vous</Link>
+                </p>
+              </div>
+            )}
           </form>
         )}
       </div>

@@ -130,6 +130,28 @@
   background-color: rgba(255, 255, 255, 0.05);
 }
 
+.auth-links {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.register-link {
+  color: var(--text-light);
+  font-size: 0.95rem;
+}
+
+.register-link a {
+  color: #60a5fa;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.register-link a:hover {
+  color: #93c5fd;
+  text-decoration: underline;
+}
+
 @media (max-width: 768px) {
   .login-container {
     padding: 1rem;
