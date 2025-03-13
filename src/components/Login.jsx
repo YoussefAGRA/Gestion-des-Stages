@@ -13,20 +13,30 @@ function Login() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
-  // Mapping des types d'utilisateurs
-  const typeMapping = {
-    'etudiant': 'student',
-    'enseignant': 'supervisor',
-    'admin': 'admin'
+  // Types d'utilisateurs et leurs routes correspondantes
+  const userTypes = {
+    etudiant: {
+      apiType: 'student',
+      route: '/student/dashboard',
+      label: 'Email académique'
+    },
+    enseignant: {
+      apiType: 'supervisor',
+      route: '/teacher/dashboard',
+      label: 'Email professionnel'
+    },
+    admin: {
+      apiType: 'admin',
+      route: '/admin/dashboard',
+      label: 'Email administrateur'
+    }
   };
 
   const handleUserTypeSelect = (type) => {
-    console.log('Type sélectionné:', type);
     setUserType(type);
-    setShowForm(true);
     setError('');
+    setFormData({ email: '', password: '' }); // Réinitialiser le formulaire
   };
 
   const handleInputChange = (e) => {
@@ -37,83 +47,72 @@ function Login() {
     setError('');
   };
 
-  const handleBack = () => {
-    setUserType('');
-    setShowForm(false);
-    setFormData({
-      email: '',
-      password: ''
-    });
-    setError('');
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
     try {
+      // Validation des entrées
       if (!formData.email || !formData.password) {
         throw new Error('Veuillez remplir tous les champs');
       }
 
-      const mappedType = typeMapping[userType];
-      console.log('Type utilisateur mappé:', mappedType);
+      if (!userType || !userTypes[userType]) {
+        throw new Error('Veuillez sélectionner un type d\'utilisateur valide');
+      }
 
-      const response = await axios.post('http://localhost:5001/api/auth/login', {
-        email: formData.email,
+      // Préparation des données pour l'API
+      const loginData = {
+        email: formData.email.trim(),
         password: formData.password,
-        userType: mappedType
-      });
-
-      console.log('Réponse du serveur:', response.data);
-
-      if (!response.data?.data?.token) {
-        throw new Error('Token invalide');
-      }
-
-      // Stocker les informations de l'utilisateur
-      const userData = {
-        ...response.data.data.user,
-        userType: mappedType // S'assurer que le type est correctement stocké
+        userType: userTypes[userType].apiType
       };
-      
-      localStorage.setItem('token', response.data.data.token);
-      localStorage.setItem('user', JSON.stringify(userData));
 
-      console.log('Données stockées:', {
-        token: response.data.data.token,
-        user: userData
-      });
+      // Configuration de la requête
+      const config = {
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      };
 
-      // Redirection basée sur le type d'utilisateur
-      let dashboardPath = '';
-      switch (userType) {
-        case 'admin':
-          dashboardPath = '/admin/dashboard';
-          break;
-        case 'etudiant':
-          dashboardPath = '/student/dashboard';
-          break;
-        case 'enseignant':
-          dashboardPath = '/teacher/dashboard';
-          break;
-        default:
-          throw new Error("Type d'utilisateur non valide");
+      // Appel à l'API
+      const response = await axios.post(
+        'http://localhost:5001/api/auth/login',
+        loginData,
+        config
+      );
+
+      // Vérification de la réponse
+      if (!response.data || !response.data.success) {
+        throw new Error(response.data?.message || 'Échec de la connexion');
       }
 
-      console.log('Redirection vers:', dashboardPath);
-      navigate(dashboardPath, { replace: true });
+      const { token, user } = response.data.data;
+
+      if (!token || !user) {
+        throw new Error('Données de connexion invalides');
+      }
+
+      // Stockage des informations
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify({
+        ...user,
+        userType: userTypes[userType].apiType
+      }));
+
+      // Redirection
+      navigate(userTypes[userType].route);
 
     } catch (error) {
       console.error('Erreur de connexion:', error);
-      const errorMessage = 
-        error.response?.data?.message || 
-        error.message || 
-        'Une erreur est survenue lors de la connexion';
+      
+      const errorMessage = error.response?.data?.message 
+        || error.message 
+        || 'Erreur lors de la connexion. Veuillez réessayer.';
+      
       setError(errorMessage);
-      setShowForm(true);
-    } finally {
       setLoading(false);
     }
   };
@@ -130,7 +129,7 @@ function Login() {
           </div>
         )}
         
-        {!showForm ? (
+        {!userType ? (
           <div className="user-type-selection">
             <h3>Je suis :</h3>
             <div className="type-cards">
@@ -140,7 +139,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🎓</div>
                 <h4>Étudiant</h4>
-                <p>Connectez-vous avec votre email et accédez à l'espace étudiant</p>
+                <p>Connectez-vous avec votre email académique</p>
               </div>
               <div 
                 className="type-card" 
@@ -148,7 +147,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🏫</div>
                 <h4>Enseignant</h4>
-                <p>Connectez-vous avec votre email et accédez à l'espace professeur</p>
+                <p>Connectez-vous avec votre email professionnel</p>
               </div>
               <div 
                 className="type-card" 
@@ -163,7 +162,7 @@ function Login() {
         ) : (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="form-group">
-              <label>Email</label>
+              <label>{userTypes[userType].label}</label>
               <input
                 type="email"
                 name="email"
@@ -188,21 +187,23 @@ function Login() {
                 autoComplete="current-password"
               />
             </div>
-            <button 
-              type="submit" 
-              className="submit-btn"
-              disabled={loading}
-            >
-              {loading ? 'Connexion en cours...' : 'Se connecter'}
-            </button>
-            <button 
-              type="button" 
-              className="back-btn"
-              onClick={handleBack}
-              disabled={loading}
-            >
-              Retour
-            </button>
+            <div className="form-buttons">
+              <button 
+                type="submit" 
+                className="submit-btn"
+                disabled={loading}
+              >
+                {loading ? 'Connexion en cours...' : 'Se connecter'}
+              </button>
+              <button 
+                type="button" 
+                className="back-btn"
+                onClick={() => handleUserTypeSelect('')}
+                disabled={loading}
+              >
+                Retour
+              </button>
+            </div>
             {userType !== 'admin' && (
               <div className="auth-links">
                 <p className="register-link">
