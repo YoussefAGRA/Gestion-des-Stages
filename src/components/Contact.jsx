@@ -58,13 +58,7 @@ function Contact() {
 
         <div className="contact-content">
           <div className="contact-info">
-            <div className="info-item">
-              <div className="info-icon">📍</div>
-              <div className="info-text">
-                <h3>Adresse</h3>
-                <p>123 Rue des Universités<br />Agadir, Maroc</p>
-              </div>
-            </div>
+            
             
             <div className="info-item">
               <div className="info-icon">✉️</div>

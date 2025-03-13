@@ -118,19 +118,6 @@ function Login() {
     }
   };
 
-  const getEmailLabel = () => {
-    switch (userType) {
-      case 'etudiant':
-        return 'Email académique';
-      case 'enseignant':
-        return 'Email professionnel';
-      case 'admin':
-        return 'Email administrateur';
-      default:
-        return 'Email';
-    }
-  };
-
   return (
     <>
       <RegisterHeader />
@@ -153,7 +140,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🎓</div>
                 <h4>Étudiant</h4>
-                <p>Connectez-vous avec votre email académique</p>
+                <p>Connectez-vous avec votre email et accédez à l'espace étudiant</p>
               </div>
               <div 
                 className="type-card" 
@@ -161,7 +148,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🏫</div>
                 <h4>Enseignant</h4>
-                <p>Connectez-vous avec votre email professionnel</p>
+                <p>Connectez-vous avec votre email et accédez à l'espace professeur</p>
               </div>
               <div 
                 className="type-card" 
@@ -176,7 +163,7 @@ function Login() {
         ) : (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="form-group">
-              <label>{getEmailLabel()}</label>
+              <label>Email</label>
               <input
                 type="email"
                 name="email"
