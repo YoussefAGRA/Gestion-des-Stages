@@ -1,23 +1,44 @@
+:root {
+  --primary-color: #1a5f7a;
+  --secondary-color: #12465c;
+  --accent-color: #1a5f7a;
+  --text-light: #ffffff;
+  --text-dark: #ffffff;
+  --error-color: #d63031;
+  --success-color: #27ae60;
+  --input-bg: rgba(15, 23, 42, 0.7);
+  --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  --hover-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+}
+
 body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  background: linear-gradient(135deg, #001c40 0%, #002b5b 100%);
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
   font-family: system-ui, -apple-system, sans-serif;
 }
 
 .register-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
+  max-width: 1200px;
+  margin: 5rem auto;
+  padding: 2rem;
+  min-height: fit-content;
+  background: linear-gradient(135deg, #002b5b 0%, #001c40 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  perspective: 1000px;
 }
 
 .register-container h2 {
   text-align: center;
-  color: #ffffff;
-  margin-bottom: 0.8rem;
-  font-size: 1.8rem;
+  color: var(--text-light);
+  margin-bottom: 1.5rem;
+  font-size: 2.2rem;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  animation: fadeInDown 0.5s ease-out;
 }
 
 .user-type-selection {
@@ -33,99 +54,139 @@ body {
 
 .type-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-  margin-top: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+  margin: 2rem 0;
 }
 
 .type-card {
-  padding: 20px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  background-color: rgba(26, 95, 122, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 2rem;
+  border-radius: 15px;
   cursor: pointer;
   transition: all 0.3s ease;
-  text-align: center;
+  transform-style: preserve-3d;
+  box-shadow: var(--card-shadow);
 }
 
 .type-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  background-color: rgba(26, 95, 122, 0.9);
+  transform: translateY(-10px) rotateX(5deg);
+  box-shadow: var(--hover-shadow);
 }
 
 .card-icon {
-  font-size: 2em;
-  margin-bottom: 10px;
+  font-size: 3em;
+  margin-bottom: 1rem;
+  transform: translateZ(20px);
 }
 
 .type-card h4 {
-  color: #ffffff;
-  margin-bottom: 0.5rem;
-  font-size: 1rem;
+  color: var(--text-dark);
+  font-size: 1.3rem;
+  margin: 1rem 0;
+  transform: translateZ(15px);
 }
 
 .type-card p {
-  color: #94a3b8;
-  font-size: 0.85rem;
+  color: #666;
+  font-size: 0.95rem;
+  transform: translateZ(10px);
 }
 
 .register-form {
-  max-width: 500px;
-  margin: 20px auto;
+  background-color: rgba(26, 95, 122, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 2rem;
+  border-radius: 15px;
+  box-shadow: var(--card-shadow);
+  animation: fadeInUp 0.5s ease-out;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  max-width: 800px;
+  margin: 0 auto;
 }
 
 .form-group {
-  margin-bottom: 15px;
+  margin-bottom: 1rem;
 }
 
-.form-group label {
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+label {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 0.5rem;
   font-weight: 500;
+  color: var(--text-light);
+  font-size: 0.95rem;
 }
 
-.form-group input,
-.form-group select {
+input, select {
   width: 100%;
-  padding: 8px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background-color: rgba(15, 23, 42, 0.7);
+  transition: all 0.3s ease;
+  color: var(--text-light);
 }
 
-.form-group input:focus,
-.form-group select:focus {
-  outline: none;
+input:focus, select:focus {
   border-color: #1a5f7a;
   box-shadow: 0 0 0 2px rgba(26, 95, 122, 0.2);
+  outline: none;
 }
 
-.submit-btn,
-.back-btn {
-  width: 100%;
-  padding: 10px;
-  margin-top: 10px;
+.submit-btn, .back-btn {
+  grid-column: 1 / -1;
+  padding: 1rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
   cursor: pointer;
-  font-size: 16px;
+  transition: all 0.3s ease;
+  transform: translateY(0);
 }
 
 .submit-btn {
-  background-color: #007bff;
-  color: white;
+  background-color: #1a5f7a;
+  color: var(--text-light);
+}
+
+.submit-btn:hover {
+  background-color: #12465c;
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow);
 }
 
 .back-btn {
-  background-color: #6c757d;
-  color: white;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-light);
+  margin-top: 1rem;
+}
+
+.back-btn:hover {
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 .error-message {
-  background-color: #ffe6e6;
-  color: #d63031;
-  padding: 10px;
-  border-radius: 4px;
-  margin-bottom: 15px;
+  grid-column: 1 / -1;
+  background-color: rgba(214, 48, 49, 0.1);
+  color: var(--error-color);
+  padding: 1rem;
+  border-radius: 8px;
+  border-left: 4px solid var(--error-color);
+  margin-bottom: 1rem;
+  animation: shake 0.5s ease-in-out;
 }
 
 button:disabled {
@@ -133,18 +194,64 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Ajout d'un astérisque rouge pour les champs obligatoires */
+label[required]:after {
+  content: " *";
+  color: red;
+}
+
+/* Animations */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-10px); }
+  75% { transform: translateX(10px); }
+}
+
+/* Media Queries */
 @media (max-width: 768px) {
   .register-container {
-    padding: 0.8rem;
+    padding: 1rem;
     margin: 1rem;
+  }
+  
+  .register-form {
+    grid-template-columns: 1fr;
+    padding: 1.5rem;
   }
   
   .type-cards {
     grid-template-columns: 1fr;
   }
-
-  .register-form {
-    grid-template-columns: 1fr;
-    padding: 0.8rem;
+  
+  .type-card:hover {
+    transform: translateY(-5px);
   }
+}
+
+/* Mise à jour du texte des options dans les select */
+select option {
+  background-color: #12465c;
+  color: var(--text-light);
 } 

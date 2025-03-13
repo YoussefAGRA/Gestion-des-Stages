@@ -5,68 +5,127 @@
 }
 
 .sidebar {
-  width: 250px;
-  background: linear-gradient(135deg, #002b5b 0%, #00395b 100%);
-  padding: 1.5rem;
+  width: 280px;
+  background: linear-gradient(180deg, #002b5b 0%, #001c40 100%);
+  padding: 2rem 1.5rem;
   color: white;
   position: fixed;
   height: 100vh;
   overflow-y: auto;
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar-header {
+  text-align: center;
   margin-bottom: 2rem;
-  padding-bottom: 1rem;
+  padding-bottom: 1.5rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.sidebar-header .profile-section {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 1.5rem;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-header .profile-section:hover {
+  transform: scale(1.05);
+}
+
+.sidebar-header .profile-image-wrapper {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  background: rgba(15, 23, 42, 0.7);
+  position: relative;
+}
+
+.sidebar-header .profile-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+}
+
+.sidebar-header .profile-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  color: rgba(255, 255, 255, 0.7);
+  background: linear-gradient(135deg, #1e293b 0%, #312e81 100%);
+}
+
 .sidebar-header h2 {
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   margin: 0;
+  color: white;
+  font-weight: 600;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-top: 1rem;
 }
 
 .nav-item {
   background: transparent;
   border: none;
   color: white;
-  padding: 0.8rem 1rem;
+  padding: 1rem 1.2rem;
   text-align: left;
-  border-radius: 0.5rem;
+  border-radius: 0.8rem;
   cursor: pointer;
   transition: all 0.3s ease;
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  font-size: 0.9rem;
+  gap: 1rem;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.1);
+  transform: translateX(5px);
 }
 
 .nav-item.active {
-  background: rgba(26, 95, 122, 0.2);
+  background: rgba(26, 95, 122, 0.3);
+  border-left: 4px solid #1a5f7a;
 }
 
 .main-content {
   flex: 1;
-  margin-left: 250px;
+  margin-left: 280px;
   padding: 2rem;
   color: white;
 }
 
 .dashboard-content {
   background: rgba(0, 43, 91, 0.7);
-  border-radius: 1rem;
-  padding: 1.5rem;
+  border-radius: 1.5rem;
+  padding: 2rem;
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
 /* Status Section */
@@ -222,12 +281,30 @@
     width: 100%;
     height: auto;
     position: relative;
-    padding: 1rem;
+    padding: 1.5rem;
+  }
+
+  .sidebar-header .profile-section {
+    width: 100px;
+    height: 100px;
+  }
+
+  .sidebar-header .profile-image-wrapper {
+    width: 100px;
+    height: 100px;
   }
 
   .main-content {
     margin-left: 0;
-    padding: 1rem;
+    padding: 1.5rem;
+  }
+
+  .nav-item {
+    padding: 0.8rem 1rem;
+  }
+
+  .dashboard-content {
+    padding: 1.5rem;
   }
 
   .messaging-section {
@@ -239,15 +316,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
 }
 
 .dashboard-header h2 {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: 2rem;
   color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .logout-btn {
@@ -282,6 +361,7 @@
   margin-bottom: 2rem;
   text-align: center;
   padding: 1rem;
+  position: relative;
 }
 
 .profile-image-container {
@@ -292,28 +372,36 @@
   position: relative;
 }
 
-.profile-image,
-.profile-image-placeholder {
-  width: 120px;
-  height: 120px;
+.profile-image-wrapper {
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   background: rgba(15, 23, 42, 0.7);
+  position: relative;
+}
+
+.profile-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+}
+
+.profile-image-placeholder {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 3rem;
-  border: 3px solid rgba(255, 255, 255, 0.2);
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.profile-image {
-  object-fit: cover;
-  width: 100%;
-  height: 100%;
-}
-
-.profile-image-placeholder {
   color: rgba(255, 255, 255, 0.7);
   background: linear-gradient(135deg, #1e293b 0%, #312e81 100%);
 }
@@ -717,4 +805,82 @@
   .actions-row {
     flex-direction: column;
   }
+}
+
+.settings-section {
+  background: rgba(0, 28, 64, 0.7);
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.settings-section h3 {
+  color: white;
+  font-size: 1.2rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+}
+
+.settings-form {
+  background: rgba(0, 28, 64, 0.7);
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.settings-form .form-group {
+  margin-bottom: 1.5rem;
+}
+
+.settings-form label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.settings-form input {
+  width: 100%;
+  padding: 0.8rem;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.4rem;
+  color: white;
+  font-size: 0.9rem;
+}
+
+.settings-form input:focus {
+  outline: none;
+  border-color: #1a5f7a;
+  box-shadow: 0 0 0 2px rgba(26, 95, 122, 0.2);
+}
+
+.settings-form input:disabled {
+  background: rgba(15, 23, 42, 0.5);
+  cursor: not-allowed;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 0.8rem;
+  background: linear-gradient(135deg, #1a5f7a 0%, #12465c 100%);
+  color: white;
+  border: none;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.submit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(26, 95, 122, 0.3);
+}
+
+.submit-btn:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 } 
