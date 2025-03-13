@@ -1,6 +1,46 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
+import './ProfileImage.css';
+import axios from 'axios';
+
+// URL du backend
+const BACKEND_URL = 'http://localhost:5001';
+
+// Créer une instance Axios avec la configuration de base
+const api = axios.create({
+  baseURL: `${BACKEND_URL}/api`,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Intercepteur pour ajouter le token à chaque requête
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Intercepteur pour gérer les erreurs de réponse
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 403 || error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -36,58 +76,95 @@ function Dashboard() {
     confirmPassword: ''
   });
 
-  // Simuler le chargement des données depuis la base de données
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
+  // Extraire fetchData en dehors du useEffect
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+      
+      // Fetch user profile
+      const profileResponse = await api.get('/users/profile');
+      
+      if (profileResponse.data.status === 'success') {
+        setFormData({
+          firstName: profileResponse.data.data.firstName,
+          lastName: profileResponse.data.data.lastName,
+          email: profileResponse.data.data.email,
+          phone: profileResponse.data.data.phone || '',
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: ''
+        });
+        if (profileResponse.data.data.profile_image) {
+          setProfileImage(`${BACKEND_URL}${profileResponse.data.data.profile_image}`);
+        }
+      }
+
       try {
-        // Simuler un délai de chargement
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Fetch internship status
+        const internshipResponse = await api.get('/internships/status');
+        console.log('Internship response:', internshipResponse.data); // Log pour le débogage
         
-        // Vérifier si l'état du stage doit être réinitialisé (pas de stage soumis)
-        // En situation réelle, cette vérification serait faite côté serveur
-        const hasStage = localStorage.getItem('stageSubmitted') === 'true';
-        setStageSubmitted(hasStage);
-        
-        if (hasStage) {
-          // Récupérer les données du stage depuis le stockage local
-          const savedStageData = JSON.parse(localStorage.getItem('stageData') || '{}');
-          const savedStatus = localStorage.getItem('stageStatus') || 'en_attente';
+        if (internshipResponse.data.status === 'success' && internshipResponse.data.data) {
+          const internshipData = internshipResponse.data.data;
           
-          setStageData(savedStageData);
-          setStageStatus(savedStatus);
+          // Stage valide trouvé
+          setStageSubmitted(true);
+          setStageData({
+            id: internshipData.id,
+            entreprise: internshipData.company_name || '',
+            dateDebut: internshipData.start_date || '',
+            dateFin: internshipData.end_date || '',
+            sujet: internshipData.description || '',
+            encadrant: internshipData.supervisor_name || '',
+            contactNom: internshipData.contact_name || '',
+            contactTel: internshipData.contact_phone || '',
+            contactEmail: internshipData.contact_email || ''
+          });
           
-          // Charger d'autres données en fonction du statut du stage
-          if (savedStatus === 'valide') {
-            // Si le stage est validé, on charge des documents et des notes
-            setDocuments([
-              { id: 1, name: 'Attestation de stage.pdf', type: 'attestation', date: '2024-03-15' },
-              { id: 2, name: 'Rapport de stage.pdf', type: 'rapport', date: '2024-04-01' }
-            ]);
-            
-            setGrades([
-              { id: 1, subject: 'Rapport de stage', grade: 16, date: '2024-04-15' },
-              { id: 2, subject: 'Présentation', grade: 17, date: '2024-04-20' }
-            ]);
-            
-            setNotifications([
-              { id: 1, message: 'Votre stage a été validé', date: '2024-03-20', read: false },
-              { id: 2, message: 'Nouveau message de votre encadrant', date: '2024-03-19', read: true }
-            ]);
-          } else if (savedStatus === 'en_attente') {
-            // Si le stage est en attente, on affiche seulement des notifications
-            setNotifications([
-              { id: 1, message: 'Votre demande de stage est en cours d\'examen', date: '2024-03-18', read: false }
-            ]);
-          } else if (savedStatus === 'rejete') {
-            // Si le stage est rejeté, on affiche une notification de rejet
-            setNotifications([
-              { id: 1, message: 'Votre demande de stage a été rejetée. Veuillez la modifier et la soumettre à nouveau.', date: '2024-03-20', read: false }
-            ]);
+          setStageStatus(internshipData.status === 'pending' ? 'en_attente' : 
+                        internshipData.status === 'approved' ? 'valide' : 
+                        internshipData.status === 'rejected' ? 'rejete' : 'non_soumis');
+
+          // Fetch documents if internship exists
+          if (internshipData.id) {
+            try {
+              const documentsResponse = await api.get('/internships/documents');
+              
+              if (documentsResponse.data.status === 'success') {
+                setDocuments(documentsResponse.data.data.map(doc => ({
+                  id: doc.id,
+                  name: doc.name,
+                  type: doc.type,
+                  date: new Date(doc.created_at).toISOString().split('T')[0]
+                })));
+              }
+            } catch (docError) {
+              console.error('Error fetching documents:', docError);
+            }
+
+            // Fetch grades if internship is approved
+            if (internshipData.status === 'approved') {
+              try {
+                const gradesResponse = await api.get(`/internships/${internshipData.id}/grades`);
+                
+                if (gradesResponse.data.status === 'success') {
+                  setGrades(gradesResponse.data.data);
+                }
+              } catch (gradeError) {
+                console.error('Error fetching grades:', gradeError);
+              }
+            }
           }
         } else {
-          // Réinitialiser les données si aucun stage n'est soumis
+          // Aucun stage trouvé - réinitialiser tous les états
+          console.log('No internship found - resetting states');
+          setStageSubmitted(false);
           setStageData({
+            id: null,
             entreprise: '',
             dateDebut: '',
             dateFin: '',
@@ -99,70 +176,116 @@ function Dashboard() {
           });
           setDocuments([]);
           setGrades([]);
-          setNotifications([]);
           setStageStatus('non_soumis');
+          
+          // Nettoyer le localStorage
+          localStorage.removeItem('stageSubmitted');
+          localStorage.removeItem('stageStatus');
+          localStorage.removeItem('stageData');
+          localStorage.removeItem('internshipId');
+          localStorage.removeItem('stage');
         }
-      } catch (err) {
-        setError('Erreur lors du chargement des données');
-        console.error('Erreur:', err);
-      } finally {
-        setLoading(false);
+      } catch (internshipError) {
+        console.error('Error fetching internship:', internshipError);
+        // En cas d'erreur, on réinitialise tout
+        setStageSubmitted(false);
+        setStageData({
+          id: null,
+          entreprise: '',
+          dateDebut: '',
+          dateFin: '',
+          sujet: '',
+          encadrant: '',
+          contactNom: '',
+          contactTel: '',
+          contactEmail: ''
+        });
+        setDocuments([]);
+        setGrades([]);
+        setStageStatus('non_soumis');
+        
+        // Nettoyer le localStorage
+        localStorage.removeItem('stageSubmitted');
+        localStorage.removeItem('stageStatus');
+        localStorage.removeItem('stageData');
+        localStorage.removeItem('internshipId');
+        localStorage.removeItem('stage');
       }
-    };
 
+      // Fetch notifications
+      try {
+        const notificationsResponse = await api.get('/notifications');
+        
+        if (notificationsResponse.data.status === 'success') {
+          setNotifications(notificationsResponse.data.data);
+        }
+      } catch (notifError) {
+        console.error('Error fetching notifications:', notifError);
+      }
+
+    } catch (err) {
+      if (err.response?.status === 403 || err.message === 'No authentication token found') {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/login');
+      } else {
+        setError('Erreur lors du chargement des données: ' + (err.response?.data?.message || err.message));
+        console.error('Erreur:', err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
-  }, []);
+  }, [navigate]);
 
   const handleLogout = () => {
     navigate('/');
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5000000) {
-        alert('L\'image est trop grande. Taille maximum: 5MB');
-        return;
+    if (!file) return;
+
+    if (file.size > 5000000) {
+      alert('L\'image est trop grande. Taille maximum: 5MB');
+      return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!validTypes.includes(file.type)) {
+      alert('Format d\'image invalide. Utilisez JPG ou PNG');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('profile_image', file);
+
+      const response = await fetch('http://localhost:5001/api/users/profile-image', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Error uploading profile image');
       }
 
-      const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-      if (!validTypes.includes(file.type)) {
-        alert('Format d\'image invalide. Utilisez JPG ou PNG');
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const img = new Image();
-        img.src = reader.result;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxSize = 400;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const resizedImage = canvas.toDataURL('image/jpeg', 0.8);
-          setProfileImage(resizedImage);
-          // Enregistrer l'image dans le localStorage (simulation)
-          localStorage.setItem('profileImage', resizedImage);
-        };
-      };
-      reader.readAsDataURL(file);
+      setProfileImage(`${BACKEND_URL}${data.data.image_url}`);
+    } catch (err) {
+      setError(err.message || 'Erreur lors du téléversement de l\'image');
+      console.error('Erreur:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -170,18 +293,32 @@ function Dashboard() {
     e.preventDefault();
     setLoading(true);
     try {
-      // Simuler un délai d'envoi
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5001/api/internships/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          company_name: stageData.entreprise,
+          supervisor_name: stageData.encadrant,
+          start_date: stageData.dateDebut,
+          end_date: stageData.dateFin,
+          description: stageData.sujet
+        })
+      });
+
+      const data = await response.json();
       
-      // Sauvegarder les données du stage dans le localStorage (simulation)
-      localStorage.setItem('stageData', JSON.stringify(stageData));
-      localStorage.setItem('stageSubmitted', 'true');
-      localStorage.setItem('stageStatus', 'en_attente');
+      if (!response.ok) {
+        throw new Error(data.message || 'Error submitting internship');
+      }
       
       setStageSubmitted(true);
       setStageStatus('en_attente');
       
-      // Ajouter une notification
+      // Add notification
       const newNotification = {
         id: Date.now(),
         message: 'Votre demande de stage a été soumise avec succès et est en cours d\'examen.',
@@ -191,12 +328,12 @@ function Dashboard() {
       
       setNotifications([newNotification]);
       
-      // Rediriger vers l'accueil
+      // Redirect to home
       setActiveTab('accueil');
       
       alert('Stage soumis avec succès! Votre demande est en cours d\'examen.');
     } catch (err) {
-      setError('Erreur lors de l\'ajout du stage');
+      setError(err.message || 'Erreur lors de l\'ajout du stage');
       console.error('Erreur:', err);
     } finally {
       setLoading(false);
@@ -208,23 +345,37 @@ function Dashboard() {
     
     setLoading(true);
     try {
-      // Simuler un délai d'envoi
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('document', file);
+      formData.append('type', type);
+      formData.append('internship_id', stageData.id);
+
+      const response = await fetch('http://localhost:5001/api/internships/documents/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      const data = await response.json();
       
-      // Créer un nouveau document
-      const newDocument = {
-        id: Date.now(),
+      if (!response.ok) {
+        throw new Error(data.message || 'Error uploading document');
+      }
+
+      // Add the new document to the list
+      setDocuments(prev => [...prev, {
+        id: data.data.id,
         name: file.name,
-        type,
+        type: type,
         date: new Date().toISOString().split('T')[0]
-      };
-      
-      // Ajouter le document à la liste
-      setDocuments(prev => [...prev, newDocument]);
+      }]);
       
       alert('Document téléversé avec succès!');
     } catch (err) {
-      setError('Erreur lors du téléversement du document');
+      setError(err.message || 'Erreur lors du téléversement du document');
       console.error('Erreur:', err);
     } finally {
       setLoading(false);
@@ -237,11 +388,28 @@ function Dashboard() {
 
     setLoading(true);
     try {
-      // Simuler un délai d'envoi
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5001/api/messages/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          recipient_type: selectedContact,
+          message: newMessage,
+          internship_id: stageData.id
+        })
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Error sending message');
+      }
       
       const message = {
-        id: Date.now(),
+        id: data.data.id,
         text: newMessage,
         sender: 'user',
         date: new Date().toISOString()
@@ -249,20 +417,8 @@ function Dashboard() {
       
       setMessages(prev => [...prev, message]);
       setNewMessage('');
-      
-      // Simuler une réponse après un court délai
-      setTimeout(() => {
-        const response = {
-          id: Date.now() + 1,
-          text: `Merci pour votre message. Je vous répondrai dans les plus brefs délais.`,
-          sender: 'other',
-          date: new Date().toISOString()
-        };
-        
-        setMessages(prev => [...prev, response]);
-      }, 2000);
     } catch (err) {
-      setError('Erreur lors de l\'envoi du message');
+      setError(err.message || 'Erreur lors de l\'envoi du message');
       console.error('Erreur:', err);
     } finally {
       setLoading(false);
@@ -271,18 +427,25 @@ function Dashboard() {
 
   // Fonction pour annuler/supprimer un stage
   const handleCancelStage = async () => {
+    if (!stageData.id) {
+      setError('Impossible de trouver l\'ID du stage');
+      console.error('Stage data:', stageData);
+      return;
+    }
+
     if (window.confirm('Êtes-vous sûr de vouloir annuler votre demande de stage ?')) {
       setLoading(true);
       try {
-        // Simuler un délai
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        console.log('Tentative de suppression du stage avec ID:', stageData.id);
+        console.log('Données du stage:', stageData);
         
-        // Réinitialiser les données
-        localStorage.removeItem('stageData');
-        localStorage.removeItem('stageSubmitted');
-        localStorage.removeItem('stageStatus');
+        const response = await api.delete(`/internships/${stageData.id}`);
         
+        console.log('Réponse du serveur:', response.data);
+        
+        // Réinitialiser les données du stage
         setStageData({
+          id: null,
           entreprise: '',
           dateDebut: '',
           dateFin: '',
@@ -293,16 +456,34 @@ function Dashboard() {
           contactEmail: ''
         });
         
+        // Réinitialiser tous les états liés au stage
         setStageSubmitted(false);
         setStageStatus('non_soumis');
         setDocuments([]);
         setGrades([]);
-        setNotifications([]);
         
-        alert('Votre demande de stage a été annulée.');
+        // Nettoyer le localStorage
+        localStorage.removeItem('stageSubmitted');
+        localStorage.removeItem('stageStatus');
+        localStorage.removeItem('stageData');
+        localStorage.removeItem('internshipId');
+        localStorage.removeItem('stage');
+        
+        // Ajouter une notification
+        setNotifications(prev => [{
+          id: Date.now(),
+          message: 'Votre demande de stage a été supprimée avec succès.',
+          date: new Date().toISOString().split('T')[0],
+          read: false
+        }, ...prev]);
+        
+        // Rediriger vers l'accueil et recharger les données
+        setActiveTab('accueil');
+        window.location.reload();
       } catch (err) {
-        setError('Erreur lors de l\'annulation du stage');
-        console.error('Erreur:', err);
+        console.error('Erreur complète:', err);
+        console.error('Données de la réponse:', err.response?.data);
+        setError(err.response?.data?.message || 'Erreur lors de la suppression du stage');
       } finally {
         setLoading(false);
       }
@@ -312,6 +493,84 @@ function Dashboard() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleProfileUpdate = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5001/api/users/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          phone: formData.phone
+        })
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Error updating profile');
+      }
+
+      alert('Profil mis à jour avec succès!');
+    } catch (err) {
+      setError(err.message || 'Erreur lors de la mise à jour du profil');
+      console.error('Erreur:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordUpdate = async (e) => {
+    e.preventDefault();
+    if (formData.newPassword !== formData.confirmPassword) {
+      setError('Les mots de passe ne correspondent pas');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5001/api/users/password', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword
+        })
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Error updating password');
+      }
+
+      // Reset password fields
+      setFormData(prev => ({
+        ...prev,
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      }));
+
+      alert('Mot de passe mis à jour avec succès!');
+    } catch (err) {
+      setError(err.message || 'Erreur lors de la mise à jour du mot de passe');
+      console.error('Erreur:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderContent = () => {
@@ -501,9 +760,10 @@ function Dashboard() {
                   onChange={(e) => setStageData({...stageData, encadrant: e.target.value})}
                 >
                   <option value="">Sélectionnez un encadrant</option>
-                  <option value="Dr. Smith">Dr. Smith</option>
-                  <option value="Dr. Johnson">Dr. Johnson</option>
-                  <option value="Dr. Williams">Dr. Williams</option>
+                  <option value="pr.Elfissaoui">pr.Elfissaoui</option>
+                  <option value="pr.Ozayr">pr.Ozayr</option>
+                  <option value="pr.Benhfid">pr.Benhfid</option>
+                  <option value="pr.Lamlili">pr.Lamlili</option>
                 </select>
               </div>
               <div className="form-group">
@@ -868,9 +1128,13 @@ function Dashboard() {
                 <div className="profile-image-wrapper">
                   {profileImage ? (
                     <img 
-                      src={profileImage} 
+                      src={profileImage}
                       alt="Profile" 
                       className="profile-image"
+                      onError={(e) => {
+                        console.error('Error loading profile image:', e);
+                        setProfileImage(null);
+                      }}
                     />
                   ) : (
                     <div className="profile-image-placeholder">
@@ -891,7 +1155,7 @@ function Dashboard() {
               </div>
             </div>
 
-            <form className="settings-form">
+            <form className="settings-form" onSubmit={handleProfileUpdate}>
               <h3>Informations personnelles</h3>
               <div className="form-group">
                 <label>Prénom</label>
@@ -941,7 +1205,7 @@ function Dashboard() {
               </button>
             </form>
 
-            <form className="settings-form">
+            <form className="settings-form" onSubmit={handlePasswordUpdate}>
               <h3>Modifier le mot de passe</h3>
               <div className="form-group">
                 <label>Mot de passe actuel</label>
@@ -1024,7 +1288,7 @@ function Dashboard() {
               )}
             </div>
           </div>
-          <h2>Dashboard Étudiant</h2>
+          <h2>Bonjour {formData.firstName}</h2>
         </div>
         <nav className="sidebar-nav">
           <button 

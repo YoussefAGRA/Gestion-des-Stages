@@ -15,13 +15,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
 
   const handleUserTypeSelect = (type) => {
-    // Convertir les types d'utilisateurs pour correspondre à l'enum du backend
-    const typeMapping = {
-      'etudiant': 'student',
-      'enseignant': 'supervisor',
-      'admin': 'admin'
-    };
-    setUserType(typeMapping[type]);
+    setUserType(type);
     setError('');
   };
 
@@ -46,7 +40,7 @@ function Login() {
       const response = await axios.post('http://localhost:5001/api/auth/login', {
         email: formData.email,
         password: formData.password,
-        userType: userType // Envoie le type d'utilisateur converti (student, supervisor, admin)
+        userType: userType
       });
 
       if (!response.data?.data?.token) {
@@ -59,10 +53,10 @@ function Login() {
 
       // Redirection basée sur le type d'utilisateur
       switch (userType) {
-        case 'student':
+        case 'etudiant':
           navigate('/student/dashboard');
           break;
-        case 'supervisor':
+        case 'enseignant':
           navigate('/teacher/dashboard');
           break;
         case 'admin':
@@ -86,9 +80,9 @@ function Login() {
   // Fonction pour obtenir le label de l'email selon le type d'utilisateur
   const getEmailLabel = () => {
     switch (userType) {
-      case 'student':
+      case 'etudiant':
         return 'Email académique';
-      case 'supervisor':
+      case 'enseignant':
         return 'Email professionnel';
       case 'admin':
         return 'Email administrateur';
