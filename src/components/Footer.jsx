@@ -31,9 +31,8 @@ function Footer() {
         <div className="footer-section">
           <h4>Contact</h4>
           <ul>
-            <li>Email: contact@stages-university.ma</li>
-            <li>Téléphone: +212 5XX XX XX XX</li>
-            <li>Adresse: Université, Agadir</li>
+            <li>Email: contact.stagehub@gmail.com</li>
+            <li>Téléphone: +212 6XX XX XX XX</li>
           </ul>
         </div>
       </div>
