@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './ProfileImage.css';
 import axios from 'axios';
+import { toast } from 'react-toastify';
+import { FaPlus, FaEnvelope, FaBell, FaSpinner } from 'react-icons/fa';
+import { motion } from 'framer-motion';
 
 // URL du backend
 const BACKEND_URL = 'http://localhost:5001';
@@ -42,7 +45,146 @@ api.interceptors.response.use(
   }
 );
 
-function Dashboard() {
+const EmptyState = ({ icon, title, message, actionLabel, onAction }) => (
+  <div className="empty-state">
+    <span className="empty-icon">{icon}</span>
+    <h3>{title}</h3>
+    <p>{message}</p>
+    {actionLabel && (
+      <button className="action-btn" onClick={onAction}>
+        {actionLabel}
+      </button>
+    )}
+  </div>
+);
+
+const StageStatus = ({ internship, onSubmit }) => {
+  if (!internship) {
+    return (
+      <div className="status-card no-stage">
+        <EmptyState
+          icon="🎓"
+          title="Aucun stage en cours"
+          message="Vous n'avez pas encore soumis de demande de stage. Commencez dès maintenant pour lancer votre carrière professionnelle !"
+          actionLabel="Soumettre une demande"
+          onAction={() => onSubmit()}
+        />
+      </div>
+    );
+  }
+
+  const getStatusInfo = (status) => {
+    const statusMap = {
+      'pending': {
+        label: 'En attente',
+        icon: '⏳',
+        class: 'pending'
+      },
+      'approved': {
+        label: 'Approuvé',
+        icon: '✅',
+        class: 'approved'
+      },
+      'rejected': {
+        label: 'Refusé',
+        icon: '❌',
+        class: 'rejected'
+      },
+      'completed': {
+        label: 'Terminé',
+        icon: '🎉',
+        class: 'completed'
+      }
+    };
+    return statusMap[status] || statusMap.pending;
+  };
+
+  const statusInfo = getStatusInfo(internship.status);
+
+  return (
+    <div className={`status-card stage-${statusInfo.class}`}>
+      <h3>
+        {statusInfo.icon} Statut du Stage
+      </h3>
+      <div className="stage-info">
+        <p><strong>Entreprise:</strong> {internship.company_name}</p>
+        <p><strong>Statut:</strong> {statusInfo.label}</p>
+        <p><strong>Date de début:</strong> {new Date(internship.start_date).toLocaleDateString()}</p>
+        <p><strong>Date de fin:</strong> {new Date(internship.end_date).toLocaleDateString()}</p>
+        <p><strong>Description:</strong> {internship.description}</p>
+      </div>
+    </div>
+  );
+};
+
+const Documents = ({ documents }) => {
+  if (!documents || documents.length === 0) {
+    return (
+      <div className="documents-card">
+        <h3>📄 Documents</h3>
+        <EmptyState
+          icon="📄"
+          title="Aucun document"
+          message="Vous n'avez pas encore téléversé de documents. Les documents liés à votre stage apparaîtront ici."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="documents-card">
+      <h3>📄 Documents</h3>
+      <div className="documents-list">
+        {documents.map(doc => (
+          <div key={doc.id} className="document-item">
+            <span className="document-icon">📄</span>
+            <div className="document-info">
+              <p className="document-name">{doc.name}</p>
+              <span className="document-date">
+                {new Date(doc.uploaded_at).toLocaleDateString()}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Notifications = ({ notifications }) => {
+  if (!notifications || notifications.length === 0) {
+    return (
+      <div className="notifications-card">
+        <h3>🔔 Notifications</h3>
+        <EmptyState
+          icon="🔔"
+          title="Aucune notification"
+          message="Vous n'avez pas de nouvelles notifications. Les mises à jour concernant votre stage apparaîtront ici."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="notifications-card">
+      <h3>🔔 Notifications</h3>
+      <div className="notifications-list">
+        {notifications.map(notif => (
+          <div key={notif.id} className="notification-item">
+            <div className="notification-content">
+              <p>{notif.message}</p>
+              <span className="notification-date">
+                {new Date(notif.created_at).toLocaleDateString()}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Dashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('accueil');
   const [profileImage, setProfileImage] = useState(null);
@@ -62,7 +204,7 @@ function Dashboard() {
   const [messages, setMessages] = useState([]);
   const [selectedContact, setSelectedContact] = useState(null);
   const [newMessage, setNewMessage] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [stageSubmitted, setStageSubmitted] = useState(false);
   const [stageStatus, setStageStatus] = useState('non_soumis'); // 'non_soumis', 'en_attente', 'valide', 'rejete'
@@ -75,6 +217,23 @@ function Dashboard() {
     newPassword: '',
     confirmPassword: ''
   });
+  const [dashboardData, setDashboardData] = useState({
+    internship: null,
+    recentDocuments: [],
+    unreadNotifications: []
+  });
+  const [userData, setUserData] = useState(JSON.parse(localStorage.getItem('user')) || {});
+  const [showAddInternshipModal, setShowAddInternshipModal] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
+  const [newInternship, setNewInternship] = useState({
+    companyName: '',
+    title: '',
+    description: '',
+    startDate: '',
+    endDate: ''
+  });
+  const [contactMessage, setContactMessage] = useState('');
+  const [showForm, setShowForm] = useState(false);
 
   // Vérification de l'authentification au chargement du composant
   useEffect(() => {
@@ -103,7 +262,34 @@ function Dashboard() {
     if (userData.profileImage) {
       setProfileImage(userData.profileImage);
     }
+
+    loadDashboardData();
+
+    // Mettre en place la connexion WebSocket pour les notifications en temps réel
+    const ws = new WebSocket('ws://localhost:5001');
+    ws.onmessage = (event) => {
+      const notification = JSON.parse(event.data);
+      if (notification.type === 'NEW_NOTIFICATION') {
+        loadDashboardData();
+        toast.info(notification.message);
+      }
+    };
+    return () => ws.close();
   }, [navigate]);
+
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/student/dashboard/summary');
+      setDashboardData(response.data.data);
+    } catch (error) {
+      console.error('Erreur:', error);
+      toast.error('Erreur lors du chargement des données');
+      setError('Erreur lors du chargement des données du tableau de bord');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.clear();
@@ -438,6 +624,52 @@ function Dashboard() {
     }
   };
 
+  const handleAddInternship = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      await api.post('/student/internships', newInternship, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Stage ajouté avec succès');
+      setShowAddInternshipModal(false);
+      loadDashboardData();
+    } catch (error) {
+      toast.error('Erreur lors de l\'ajout du stage');
+    }
+  };
+
+  const handleContactSupervisor = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      await api.post('/student/contact-supervisor', {
+        message: contactMessage
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Message envoyé avec succès');
+      setShowContactModal(false);
+      setContactMessage('');
+    } catch (error) {
+      toast.error('Erreur lors de l\'envoi du message');
+    }
+  };
+
+  const markNotificationAsRead = async (notificationId) => {
+    try {
+      const token = localStorage.getItem('token');
+      await api.put(
+        `/student/notifications/${notificationId}/read`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      loadDashboardData();
+    } catch (error) {
+      toast.error('Erreur lors de la mise à jour de la notification');
+    }
+  };
+
   const renderStageForm = () => {
         return (
       <div className="form-container">
@@ -499,27 +731,53 @@ function Dashboard() {
 
   const renderContent = () => {
     if (loading) {
-      return <div className="loading">Chargement...</div>;
+      return (
+        <div className="loading">
+          <div className="spinner"></div>
+          <p>Chargement de vos données...</p>
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="error-state">
+          <EmptyState
+            icon="⚠️"
+            title="Une erreur est survenue"
+            message={error}
+            actionLabel="Réessayer"
+            onAction={loadDashboardData}
+          />
+        </div>
+      );
     }
 
     switch (activeTab) {
       case 'accueil':
-          return (
-            <div className="dashboard-content">
-              <div className="dashboard-header">
-              <h2>Tableau de bord</h2>
-                <button className="logout-btn" onClick={handleLogout}>
+        return (
+          <div className="dashboard-content">
+            <div className="dashboard-header">
+              <div className="welcome-section">
+                <h2>Bonjour {userData.firstName} 👋</h2>
+                <p>Bienvenue dans votre espace étudiant</p>
+              </div>
+              <button className="logout-btn" onClick={handleLogout}>
                 🚪 Déconnexion
-                </button>
-              </div>
-            <div className="welcome-section">
-              <h1>Bonjour {formData.firstName} 👋</h1>
-              <p>Bienvenue dans votre espace étudiant</p>
-              </div>
-            {error && <div className="error-message">{error}</div>}
+              </button>
             </div>
-          );
-        
+            
+            <div className="dashboard-grid">
+              <StageStatus 
+                internship={dashboardData.internship}
+                onSubmit={() => setActiveTab('stage')}
+              />
+              <Documents documents={dashboardData.recentDocuments} />
+              <Notifications notifications={dashboardData.unreadNotifications} />
+            </div>
+          </div>
+        );
+
       case 'stage':
         return (
           <div className="dashboard-content">
@@ -580,7 +838,12 @@ function Dashboard() {
   };
 
   return (
-    <div className="dashboard-container">
+    <motion.div 
+      className="dashboard-container"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
       <div className="sidebar">
         <div className="sidebar-header">
           <div className="profile-section">
@@ -623,8 +886,8 @@ function Dashboard() {
       <main className="main-content">
         {renderContent()}
       </main>
-    </div>
+    </motion.div>
   );
-}
+};
 
 export default Dashboard; 
