@@ -205,10 +205,14 @@ function Login() {
             <button 
               type="button" 
               className="back-btn"
-              onClick={() => navigate('/')}
+              onClick={() => {
+                setUserType('');
+                setFormData({ email: '', password: '' });
+                setError('');
+              }}
               disabled={loading}
             >
-              Accueil
+              Retour
             </button>
             {userType !== 'admin' && (
               <div className="auth-links">

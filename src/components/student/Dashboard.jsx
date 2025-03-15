@@ -79,9 +79,9 @@ function Dashboard() {
   // Vérification de l'authentification au chargement du composant
   useEffect(() => {
     // Vérifier l'authentification
-    const token = localStorage.getItem('token');
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-
+      const token = localStorage.getItem('token');
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      
     console.log('Données utilisateur:', userData);
 
     if (!token || userData.role !== 'student') {
@@ -92,10 +92,10 @@ function Dashboard() {
     }
 
     // Initialiser les données du formulaire avec les données utilisateur
-    setFormData({
-      firstName: userData.firstName || '',
-      lastName: userData.lastName || '',
-      email: userData.email || '',
+      setFormData({
+        firstName: userData.firstName || '',
+        lastName: userData.lastName || '',
+        email: userData.email || '',
       phone: userData.phone || ''
     });
 
@@ -439,62 +439,62 @@ function Dashboard() {
   };
 
   const renderStageForm = () => {
-    return (
+        return (
       <div className="form-container">
         <form onSubmit={handleStageSubmit}>
-          <div className="form-group">
+              <div className="form-group">
             <label htmlFor="entreprise">Entreprise</label>
-            <input
-              type="text"
+                <input 
+                  type="text" 
               id="entreprise"
               name="entreprise"
-              value={stageData.entreprise}
-              onChange={(e) => setStageData({...stageData, entreprise: e.target.value})}
+                  value={stageData.entreprise}
+                  onChange={(e) => setStageData({...stageData, entreprise: e.target.value})}
               required
-            />
-          </div>
+                />
+              </div>
 
-          <div className="form-group">
+              <div className="form-group">
             <label htmlFor="dateDebut">Date de début</label>
-            <input
-              type="date"
+                <input 
+                  type="date" 
               id="dateDebut"
               name="dateDebut"
-              value={stageData.dateDebut}
-              onChange={(e) => setStageData({...stageData, dateDebut: e.target.value})}
+                  value={stageData.dateDebut}
+                  onChange={(e) => setStageData({...stageData, dateDebut: e.target.value})}
               required
-            />
-          </div>
+                />
+              </div>
 
-          <div className="form-group">
+              <div className="form-group">
             <label htmlFor="dateFin">Date de fin</label>
-            <input
-              type="date"
+                <input 
+                  type="date" 
               id="dateFin"
               name="dateFin"
-              value={stageData.dateFin}
-              onChange={(e) => setStageData({...stageData, dateFin: e.target.value})}
+                  value={stageData.dateFin}
+                  onChange={(e) => setStageData({...stageData, dateFin: e.target.value})}
               required
-            />
-          </div>
+                />
+              </div>
 
-          <div className="form-group">
+              <div className="form-group">
             <label htmlFor="sujet">Sujet du stage</label>
-            <textarea
+                <textarea 
               id="sujet"
               name="sujet"
-              value={stageData.sujet}
-              onChange={(e) => setStageData({...stageData, sujet: e.target.value})}
-              required
-            />
-          </div>
+                  value={stageData.sujet}
+                  onChange={(e) => setStageData({...stageData, sujet: e.target.value})}
+                  required
+                />
+              </div>
 
           <button type="submit" className="submit-btn" disabled={loading}>
             {loading ? 'Soumission...' : 'Soumettre la demande'}
-          </button>
-        </form>
-      </div>
-    );
+              </button>
+            </form>
+          </div>
+        );
   };
 
   const renderContent = () => {
@@ -504,22 +504,22 @@ function Dashboard() {
 
     switch (activeTab) {
       case 'accueil':
-        return (
-          <div className="dashboard-content">
-            <div className="dashboard-header">
+          return (
+            <div className="dashboard-content">
+              <div className="dashboard-header">
               <h2>Tableau de bord</h2>
-              <button className="logout-btn" onClick={handleLogout}>
+                <button className="logout-btn" onClick={handleLogout}>
                 🚪 Déconnexion
-              </button>
-            </div>
+                </button>
+              </div>
             <div className="welcome-section">
               <h1>Bonjour {formData.firstName} 👋</h1>
               <p>Bienvenue dans votre espace étudiant</p>
-            </div>
+              </div>
             {error && <div className="error-message">{error}</div>}
-          </div>
-        );
-
+            </div>
+          );
+        
       case 'stage':
         return (
           <div className="dashboard-content">
@@ -570,7 +570,7 @@ function Dashboard() {
                   readOnly
                 />
               </div>
-            </div>
+              </div>
           </div>
         );
 
@@ -594,8 +594,8 @@ function Dashboard() {
             <div className="profile-info">
               <h3>{formData.firstName} {formData.lastName}</h3>
               <p>{formData.email}</p>
-            </div>
           </div>
+        </div>
         </div>
         
         <nav className="sidebar-nav">
