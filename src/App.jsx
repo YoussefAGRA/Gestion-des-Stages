@@ -70,7 +70,7 @@ function AppContent() {
           <Route 
             path="/teacher/dashboard" 
             element={
-              <PrivateRoute userType="supervisor">
+              <PrivateRoute userType="enseignant">
                 <PageTransition>
                   <TeacherDashboard />
                 </PageTransition>

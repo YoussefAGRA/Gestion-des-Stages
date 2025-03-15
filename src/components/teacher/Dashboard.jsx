@@ -2,6 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../student/Dashboard.css';
 import './Dashboard.css';
+import axios from 'axios';
+
+// URL du backend
+const BACKEND_URL = 'http://localhost:5001';
+
+// Créer une instance Axios avec la configuration de base
+const api = axios.create({
+  baseURL: `${BACKEND_URL}/api`,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Intercepteur pour ajouter le token à chaque requête
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -18,133 +44,77 @@ function Dashboard() {
   const [selectedContact, setSelectedContact] = useState(null);
   const [newMessage, setNewMessage] = useState('');
   const [contacts, setContacts] = useState([]);
+  const [userData, setUserData] = useState(null);
 
-  // Simuler le chargement des données depuis la base de données
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
+    const fetchUserData = async () => {
       try {
-        // Simulation d'un délai réseau
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Simulation des données
-        const mockData = {
-          stages: [
-            {
-              id: 1,
-              etudiant: 'John Doe',
-              entreprise: 'Entreprise XYZ',
-              sujet: 'Développement d\'une application web',
-              status: 'en_attente',
-              dateSubmission: '2024-03-15',
-              filiere: 'Informatique'
-            },
-            {
-              id: 2,
-              etudiant: 'Jane Smith',
-              entreprise: 'ABC Corp',
-              sujet: 'Mise en place d\'une solution IoT',
-              status: 'valide',
-              dateSubmission: '2024-03-10',
-              filiere: 'Réseaux'
-            }
-          ],
-          projets: [
-            {
-              id: 1,
-              etudiant: 'John Doe',
-              sujet: 'Application web React',
-              note: null,
-              dateLimit: '2024-04-15',
-              filiere: 'Informatique'
-            },
-            {
-              id: 2,
-              etudiant: 'Jane Smith',
-              sujet: 'Système IoT',
-              note: 16,
-              dateLimit: '2024-04-20',
-              filiere: 'Réseaux'
-            }
-          ],
-          documents: [
-            {
-              id: 1,
-              etudiant: 'John Doe',
-              type: 'rapport',
-              nom: 'Rapport_final.pdf',
-              date: '2024-03-15',
-              taille: '2.5 MB',
-              status: 'non_lu'
-            },
-            {
-              id: 2,
-              etudiant: 'Jane Smith',
-              type: 'presentation',
-              nom: 'Presentation.pdf',
-              date: '2024-03-20',
-              taille: '1.8 MB',
-              status: 'lu'
-            }
-          ],
-          contacts: [
-            {
-              id: 1,
-              nom: 'John Doe',
-              status: 'en_ligne',
-              avatar: '👨‍🎓',
-              messages: [
-                {
-                  id: 1,
-                  text: 'Bonjour professeur, j\'ai une question concernant mon stage.',
-                  date: '2024-03-20T10:30:00',
-                  sender: 'student'
-                },
-                {
-                  id: 2,
-                  text: 'Bien sûr, je peux vous aider. Quelle est votre question ?',
-                  date: '2024-03-20T10:35:00',
-                  sender: 'teacher'
-                }
-              ]
-            },
-            {
-              id: 2,
-              nom: 'Jane Smith',
-              status: 'hors_ligne',
-              avatar: '👩‍🎓',
-              messages: [
-                {
-                  id: 1,
-                  text: 'J\'ai soumis mon rapport final.',
-                  date: '2024-03-19T15:20:00',
-                  sender: 'student'
-                }
-              ]
-            }
-          ]
-        };
-
-        setStages(mockData.stages);
-        setProjets(mockData.projets);
-        setDocuments(mockData.documents);
-        setContacts(mockData.contacts);
-      } catch (err) {
-        setError('Erreur lors du chargement des données');
-        console.error('Erreur:', err);
-      } finally {
-        setLoading(false);
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.userType !== 'enseignant') {
+          navigate('/login');
+          return;
+        }
+        setUserData(user);
+        await fetchData();
+      } catch (error) {
+        console.error('Erreur lors de la récupération des données utilisateur:', error);
+        setError('Erreur lors de la récupération des données utilisateur');
       }
     };
 
-    fetchData();
-  }, []);
+    fetchUserData();
+  }, [navigate]);
 
-  const handleLogout = () => {
-    navigate('/');
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Récupérer les stages supervisés par l'enseignant
+      const stagesResponse = await api.get('/stages/supervised', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      setStages(stagesResponse.data);
+
+      // Récupérer les projets à évaluer
+      const projetsResponse = await api.get('/projets/teacher', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      setProjets(projetsResponse.data);
+
+      // Récupérer les documents soumis par les étudiants
+      const documentsResponse = await api.get('/documents/teacher', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      setDocuments(documentsResponse.data);
+
+      // Récupérer les étudiants supervisés et leurs messages
+      const contactsResponse = await api.get('/messages/teacher/conversations', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      setContacts(contactsResponse.data);
+
+      setLoading(false);
+    } catch (err) {
+      setError('Erreur lors du chargement des données');
+      console.error('Erreur:', err);
+      setLoading(false);
+    }
   };
 
-  const handleImageChange = (e) => {
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
+
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5000000) {
@@ -158,85 +128,135 @@ function Dashboard() {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const img = new Image();
-        img.src = reader.result;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxSize = 400;
-          let width = img.width;
-          let height = img.height;
+      try {
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        const response = await api.post('/teacher/profile-image', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
 
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const resizedImage = canvas.toDataURL('image/jpeg', 0.8);
-          setProfileImage(resizedImage);
-        };
-      };
-      reader.readAsDataURL(file);
+        setProfileImage(response.data.imageUrl);
+      } catch (error) {
+        console.error('Erreur lors du téléchargement de l\'image:', error);
+        alert('Erreur lors du téléchargement de l\'image');
+      }
     }
   };
 
-  const handleValiderStage = (stageId) => {
-    setStages(stages.map(stage => 
-      stage.id === stageId ? { ...stage, status: 'valide' } : stage
-    ));
+  const handleValiderStage = async (stageId) => {
+    try {
+      await api.put(`/stages/${stageId}/validate`, {}, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      
+      // Mettre à jour l'état local
+      setStages(stages.map(stage => 
+        stage.id === stageId ? { ...stage, status: 'valide' } : stage
+      ));
+    } catch (error) {
+      console.error('Erreur lors de la validation du stage:', error);
+      alert('Erreur lors de la validation du stage');
+    }
   };
 
-  const handleRefuserStage = (stageId) => {
-    setStages(stages.map(stage => 
-      stage.id === stageId ? { ...stage, status: 'refuse' } : stage
-    ));
+  const handleRefuserStage = async (stageId) => {
+    try {
+      await api.put(`/stages/${stageId}/reject`, {}, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      
+      // Mettre à jour l'état local
+      setStages(stages.map(stage => 
+        stage.id === stageId ? { ...stage, status: 'refuse' } : stage
+      ));
+    } catch (error) {
+      console.error('Erreur lors du refus du stage:', error);
+      alert('Erreur lors du refus du stage');
+    }
   };
 
-  const handleNoterProjet = (projetId, note) => {
+  const handleNoterProjet = async (projetId, note) => {
     if (note < 0 || note > 20) {
       alert('La note doit être comprise entre 0 et 20');
       return;
     }
-    setProjets(projets.map(projet =>
-      projet.id === projetId ? { ...projet, note: parseFloat(note) } : projet
-    ));
+    try {
+      await api.put(`/projets/${projetId}/grade`, {
+        note: parseFloat(note)
+      }, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      
+      // Mettre à jour l'état local
+      setProjets(projets.map(projet =>
+        projet.id === projetId ? { ...projet, note: parseFloat(note) } : projet
+      ));
+    } catch (error) {
+      console.error('Erreur lors de la notation du projet:', error);
+      alert('Erreur lors de la notation du projet');
+    }
   };
 
-  const handleMarquerCommentLu = (documentId) => {
-    setDocuments(documents.map(doc =>
-      doc.id === documentId ? { ...doc, status: 'lu' } : doc
-    ));
+  const handleMarquerCommentLu = async (documentId) => {
+    try {
+      await api.put(`/documents/${documentId}/mark-as-read`, {}, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      
+      // Mettre à jour l'état local
+      setDocuments(documents.map(doc =>
+        doc.id === documentId ? { ...doc, status: 'lu' } : doc
+      ));
+    } catch (error) {
+      console.error('Erreur lors du marquage du document:', error);
+      alert('Erreur lors du marquage du document');
+    }
   };
 
-  const handleSendMessage = (e) => {
+  const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!newMessage.trim() || !selectedContact) return;
 
-    const newMsg = {
-      id: Date.now(),
-      text: newMessage,
-      date: new Date().toISOString(),
-      sender: 'teacher'
-    };
+    try {
+      const response = await api.post('/messages/send', {
+        receiverId: selectedContact.id,
+        content: newMessage
+      }, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
 
-    setContacts(contacts.map(contact =>
-      contact.id === selectedContact.id
-        ? { ...contact, messages: [...contact.messages, newMsg] }
-        : contact
-    ));
+      const newMsg = {
+        id: response.data.id,
+        text: newMessage,
+        date: new Date().toISOString(),
+        sender: 'teacher'
+      };
 
-    setNewMessage('');
+      // Mettre à jour l'état local
+      setContacts(contacts.map(contact =>
+        contact.id === selectedContact.id
+          ? { ...contact, messages: [...contact.messages, newMsg] }
+          : contact
+      ));
+
+      setNewMessage('');
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi du message:', error);
+      alert('Erreur lors de l\'envoi du message');
+    }
   };
 
   const handleContactSelect = (contact) => {

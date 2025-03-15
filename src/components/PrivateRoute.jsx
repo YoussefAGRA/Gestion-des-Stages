@@ -1,32 +1,48 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
-function PrivateRoute({ children, userType }) {
-  // Récupérer les informations d'authentification du localStorage
-  const token = localStorage.getItem('token');
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+// Composant de route privée qui vérifie l'authentification et le type d'utilisateur
+const PrivateRoute = ({ children, userType }) => {
+  const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasCorrectUserType, setHasCorrectUserType] = useState(false);
 
-  // Vérifier si l'utilisateur est connecté
-  if (!token || !user) {
-    console.log('Pas de token ou utilisateur, redirection vers login');
-    return <Navigate to="/login" />;
+  useEffect(() => {
+    // Vérifier l'authentification depuis localStorage
+    const token = localStorage.getItem('token');
+    const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    
+    console.log("Vérification d'authentification:", { token });
+    console.log("Données utilisateur:", userData);
+    console.log("Type d'utilisateur attendu:", userType);
+    console.log("Type d'utilisateur actuel:", userData.role);
+
+    const isAuth = !!token;
+    const correctType = userData.role === userType;
+    
+    console.log("Est authentifié:", isAuth);
+    console.log("A le bon type:", correctType);
+    
+    setIsAuthenticated(isAuth);
+    setHasCorrectUserType(correctType);
+    setLoading(false);
+  }, [userType]);
+
+  if (loading) {
+    return <div>Chargement...</div>;
   }
 
-  // Mapping des types pour la vérification
-  const typeMapping = {
-    'student': 'student',
-    'supervisor': 'supervisor',
-    'admin': 'admin'
-  };
-
-  // Vérifier si l'utilisateur a le bon type pour accéder à cette route
-  if (user.userType !== typeMapping[userType]) {
-    console.log('Type utilisateur incorrect:', user.userType, 'attendu:', typeMapping[userType]);
-    return <Navigate to="/login" />;
+  if (!isAuthenticated) {
+    console.log("Redirection vers /login car non authentifié");
+    return <Navigate to="/login" replace />;
   }
 
-  // Si tout est OK, afficher le composant protégé
+  if (!hasCorrectUserType) {
+    console.log("Redirection vers / car mauvais type d'utilisateur");
+    return <Navigate to="/" replace />;
+  }
+
   return children;
-}
+};
 
-export default PrivateRoute; 
+export default PrivateRoute;

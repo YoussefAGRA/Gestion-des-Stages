@@ -14,29 +14,15 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Types d'utilisateurs et leurs routes correspondantes
-  const userTypes = {
-    etudiant: {
-      apiType: 'student',
-      route: '/student/dashboard',
-      label: 'Email académique'
-    },
-    enseignant: {
-      apiType: 'supervisor',
-      route: '/teacher/dashboard',
-      label: 'Email professionnel'
-    },
-    admin: {
-      apiType: 'admin',
-      route: '/admin/dashboard',
-      label: 'Email administrateur'
-    }
-  };
-
   const handleUserTypeSelect = (type) => {
-    setUserType(type);
+    // Convertir les types d'utilisateurs pour correspondre à l'enum du backend
+    const typeMapping = {
+      'etudiant': 'student',
+      'enseignant': 'supervisor',
+      'admin': 'admin'
+    };
+    setUserType(typeMapping[type]);
     setError('');
-    setFormData({ email: '', password: '' }); // Réinitialiser le formulaire
   };
 
   const handleInputChange = (e) => {
@@ -49,71 +35,93 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+    setLoading(true);
 
     try {
-      // Validation des entrées
-      if (!formData.email || !formData.password) {
-        throw new Error('Veuillez remplir tous les champs');
-      }
+      console.log("Tentative de connexion avec:", {
+        email: formData.email,
+        role: userType
+      });
 
-      if (!userType || !userTypes[userType]) {
-        throw new Error('Veuillez sélectionner un type d\'utilisateur valide');
-      }
+      const response = await axios.post('http://localhost:5001/api/auth/login', {
+        email: formData.email,
+        password: formData.password
+      });
 
-      // Préparation des données pour l'API
-      const loginData = {
-        email: formData.email.trim(),
-        password: formData.password,
-        userType: userTypes[userType].apiType
-      };
+      console.log("Réponse du serveur:", response.data);
 
-      // Configuration de la requête
-      const config = {
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
+      if (response.data.success && response.data.data.token) {
+        // Stocker le token et les données utilisateur
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('user', JSON.stringify({
+          id: response.data.data.user.id,
+          email: response.data.data.user.email,
+          role: response.data.data.user.role,
+          firstName: response.data.data.user.firstName,
+          lastName: response.data.data.user.lastName
+        }));
+
+        console.log("Données utilisateur stockées:", {
+          token: response.data.data.token,
+          user: response.data.data.user
+        });
+
+        // Redirection basée sur le rôle
+        let redirectPath = '/';
+        switch (response.data.data.user.role) {
+          case 'student':
+            redirectPath = '/student/dashboard';
+            break;
+          case 'supervisor':
+            redirectPath = '/teacher/dashboard';
+            break;
+          case 'admin':
+            redirectPath = '/admin/dashboard';
+            break;
+          default:
+            throw new Error('Rôle utilisateur invalide');
         }
-      };
 
-      // Appel à l'API
-      const response = await axios.post(
-        'http://localhost:5001/api/auth/login',
-        loginData,
-        config
-      );
-
-      // Vérification de la réponse
-      if (!response.data || !response.data.success) {
-        throw new Error(response.data?.message || 'Échec de la connexion');
+        console.log("Redirection vers:", redirectPath);
+        navigate(redirectPath);
+      } else {
+        throw new Error('Token non reçu');
       }
-
-      const { token, user } = response.data.data;
-
-      if (!token || !user) {
-        throw new Error('Données de connexion invalides');
+    } catch (err) {
+      console.error("Erreur de connexion:", err);
+      if (err.response) {
+        // Le serveur a répondu avec un code d'erreur
+        console.error("Détails de l'erreur:", {
+          status: err.response.status,
+          data: err.response.data
+        });
+        setError(err.response.data.message || 'Une erreur est survenue lors de la connexion');
+      } else if (err.request) {
+        // La requête a été faite mais aucune réponse n'a été reçue
+        console.error("Pas de réponse du serveur");
+        setError('Impossible de joindre le serveur. Veuillez vérifier votre connexion internet.');
+      } else {
+        // Une erreur s'est produite lors de la configuration de la requête
+        console.error("Erreur de configuration:", err.message);
+        setError('Une erreur est survenue lors de la configuration de la requête');
       }
-
-      // Stockage des informations
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify({
-        ...user,
-        userType: userTypes[userType].apiType
-      }));
-
-      // Redirection
-      navigate(userTypes[userType].route);
-
-    } catch (error) {
-      console.error('Erreur de connexion:', error);
-      
-      const errorMessage = error.response?.data?.message 
-        || error.message 
-        || 'Erreur lors de la connexion. Veuillez réessayer.';
-      
-      setError(errorMessage);
+    } finally {
       setLoading(false);
+    }
+  };
+
+  // Fonction pour obtenir le label de l'email selon le type d'utilisateur
+  const getEmailLabel = () => {
+    switch (userType) {
+      case 'student':
+        return 'Email ';
+      case 'supervisor':
+        return 'Email ';
+      case 'admin':
+        return 'Email administrateur';
+      default:
+        return 'Email';
     }
   };
 
@@ -139,7 +147,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🎓</div>
                 <h4>Étudiant</h4>
-                <p>Connectez-vous avec votre email académique</p>
+                <p>Connectez-vous avec votre email et accédez à l'espace étudiant</p>
               </div>
               <div 
                 className="type-card" 
@@ -147,7 +155,7 @@ function Login() {
               >
                 <div className="card-icon">👨‍🏫</div>
                 <h4>Enseignant</h4>
-                <p>Connectez-vous avec votre email professionnel</p>
+                <p>Connectez-vous avec votre email et accédez à l'espace professeur</p>
               </div>
               <div 
                 className="type-card" 
@@ -162,7 +170,7 @@ function Login() {
         ) : (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="form-group">
-              <label>{userTypes[userType].label}</label>
+              <label>{getEmailLabel()}</label>
               <input
                 type="email"
                 name="email"
@@ -187,23 +195,21 @@ function Login() {
                 autoComplete="current-password"
               />
             </div>
-            <div className="form-buttons">
-              <button 
-                type="submit" 
-                className="submit-btn"
-                disabled={loading}
-              >
-                {loading ? 'Connexion en cours...' : 'Se connecter'}
-              </button>
-              <button 
-                type="button" 
-                className="back-btn"
-                onClick={() => handleUserTypeSelect('')}
-                disabled={loading}
-              >
-                Retour
-              </button>
-            </div>
+            <button 
+              type="submit" 
+              className="submit-btn"
+              disabled={loading}
+            >
+              {loading ? 'Connexion en cours...' : 'Se connecter'}
+            </button>
+            <button 
+              type="button" 
+              className="back-btn"
+              onClick={() => navigate('/')}
+              disabled={loading}
+            >
+              Accueil
+            </button>
             {userType !== 'admin' && (
               <div className="auth-links">
                 <p className="register-link">

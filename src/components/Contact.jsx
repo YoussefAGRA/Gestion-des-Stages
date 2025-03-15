@@ -64,7 +64,7 @@ function Contact() {
               <div className="info-icon">✉️</div>
               <div className="info-text">
                 <h3>Email</h3>
-                <p>contact@stages-university.ma</p>
+                <p>contact.stagehub@gmail.com</p>
               </div>
             </div>
             
