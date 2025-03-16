@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Register.css';
 import RegisterHeader from './RegisterHeader';
+
+const API_URL = 'http://localhost:5000';
 
 function Register() {
   const navigate = useNavigate();
@@ -20,33 +22,32 @@ function Register() {
     confirmPassword: ''
   });
 
-  const filieres = [
-    'Réseaux et Télécommunication (RT)',
-    'Marketing et Gestion des Projets Digitaux Innovants (MGPDI)',
-    'Management Logistique et Transport (MLT)',
-    'Finance, Banque et Transformation Digitale (FBTD)',
-    'Ingénierie Logiciel et Cybersécurity (ILCS)',
-    'Génie civil – Construction Durable (GCCD)',
-    'Informatique Décisionnelle et Sciences des Données (IDSD)',
-    'Génie de l\'Eau et de l\'Environnement (GEE)',
-    'Génie industriel 4.0 et Techniques Avancées de la Maintenance (GITAM)',
-    'Web Marketing (WM)',
-    'Développement d\'Applications Web & Mobile (DAWM)',
-    'Intelligence Artificielle et Ingénierie des Données (IAID)'
-  ];
-
-  const departements = [
-    'Informatique',
-    'Economique'
-  ];
-
+  const [filieres, setFilieres] = useState([]);
+  const [departements, setDepartements] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Charger les filières et départements depuis la base de données
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [filieresRes, departementsRes] = await Promise.all([
+          axios.get(`${API_URL}/api/filieres`),
+          axios.get(`${API_URL}/api/departements`)
+        ]);
+        setFilieres(filieresRes.data);
+        setDepartements(departementsRes.data);
+      } catch (error) {
+        console.error('Erreur lors du chargement des données:', error);
+        setError('Erreur lors du chargement des données');
+      }
+    };
+    fetchData();
+  }, []);
 
   const handleUserTypeSelect = (type) => {
     setUserType(type);
     setError('');
-    // Réinitialiser le formulaire lors du changement de type
     setFormData({
       firstName: '',
       lastName: '',
@@ -76,8 +77,8 @@ function Register() {
 
     try {
       // Validation commune
-      if (!formData.firstName.trim() || !formData.lastName.trim() || 
-          !formData.email.trim() || !formData.password || !formData.confirmPassword) {
+      if (!formData.firstName.trim() || !formData.lastName.trim() ||
+        !formData.email.trim() || !formData.password || !formData.confirmPassword) {
         setError('Tous les champs marqués * sont obligatoires');
         setLoading(false);
         return;
@@ -105,58 +106,37 @@ function Register() {
         return;
       }
 
-      // Ajout de logs pour déboguer
-      console.log('Données du formulaire avant envoi:', {
-        ...formData,
-        userType
-      });
-
-      const response = await axios.post('http://localhost:5001/api/auth/register', {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
+      const response = await axios.post(`${API_URL}/api/auth/register`, {
+        first_name: formData.firstName,
+        last_name: formData.lastName,
         email: formData.email,
         password: formData.password,
-        userType: userType,
+        user_type: userType,
         ...(userType === 'etudiant' && {
           cin: formData.cin,
-          codeMassar: formData.codeMassar,
-          filiere: formData.filiere,
-          annee: formData.annee
+          code_massar: formData.codeMassar,
+          filiere_id: parseInt(formData.filiere),
+          annee: parseInt(formData.annee)
         }),
         ...(userType === 'enseignant' && {
-          departement: formData.departement
+          departement_id: parseInt(formData.departement)
         })
       });
 
       if (response.data.success) {
-        localStorage.setItem('token', response.data.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.data.user));
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
 
-        switch (userType) {
-          case 'etudiant':
-            navigate('/student/dashboard', { 
-              state: { 
-                userName: formData.firstName,
-                message: `Bienvenue ${formData.firstName} !`
-              }
-            });
-            break;
-          case 'enseignant':
-            navigate('/teacher/dashboard', { 
-              state: { 
-                userName: formData.firstName,
-                message: `Bienvenue Professeur ${formData.firstName} !`
-              }
-            });
-            break;
-          default:
-            setError("Type d'utilisateur non valide");
-        }
+        navigate('/login', {
+          state: {
+            message: 'Inscription réussie ! Veuillez vous connecter.'
+          }
+        });
       }
     } catch (error) {
       console.error('Erreur détaillée:', error.response?.data);
       setError(
-        error.response?.data?.message || 
+        error.response?.data?.message ||
         'Une erreur est survenue lors de l\'inscription'
       );
     } finally {
@@ -169,13 +149,13 @@ function Register() {
       <RegisterHeader />
       <div className="register-container">
         <h2>Inscription</h2>
-        
+
         {error && (
           <div className="error-message">
             {error}
           </div>
         )}
-        
+
         {!userType ? (
           <div className="user-type-selection">
             <h3>Je suis :</h3>
@@ -206,7 +186,7 @@ function Register() {
                 placeholder="Entrez votre prénom"
               />
             </div>
-            
+
             <div className="form-group">
               <label>Nom *</label>
               <input
@@ -258,16 +238,16 @@ function Register() {
                     disabled={loading}
                   >
                     <option value="">Sélectionnez votre filière</option>
-                    {filieres.map((filiere, index) => (
-                      <option key={index} value={filiere}>
-                        {filiere}
+                    {filieres.map(filiere => (
+                      <option key={filiere.id} value={filiere.id}>
+                        {filiere.nom} ({filiere.code})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div className="form-group">
-                  <label>Année *</label>
+                  <label>Année d'étude *</label>
                   <select
                     name="annee"
                     value={formData.annee}
@@ -294,9 +274,9 @@ function Register() {
                   disabled={loading}
                 >
                   <option value="">Sélectionnez votre département</option>
-                  {departements.map((departement, index) => (
-                    <option key={index} value={departement}>
-                      {departement}
+                  {departements.map(dept => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.nom}
                     </option>
                   ))}
                 </select>
@@ -342,21 +322,12 @@ function Register() {
               />
             </div>
 
-            <button 
-              type="submit" 
-              className="submit-btn"
+            <button
+              type="submit"
+              className="submit-button"
               disabled={loading}
             >
               {loading ? 'Inscription en cours...' : 'S\'inscrire'}
-            </button>
-
-            <button 
-              type="button" 
-              className="back-btn"
-              onClick={() => setUserType('')}
-              disabled={loading}
-            >
-              Retour
             </button>
           </form>
         )}

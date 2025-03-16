@@ -5,7 +5,8 @@ import path from 'path';
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5174
+    port: 5173,
+    strictPort: true
   },
   resolve: {
     alias: {
@@ -19,5 +20,10 @@ export default defineConfig({
         additionalData: `@import "react-toastify/dist/ReactToastify.css";`
       }
     }
+  },
+  esbuild: {
+    loader: 'jsx',
+    include: /src\/.*\.jsx?$/,
+    exclude: [],
   }
 });

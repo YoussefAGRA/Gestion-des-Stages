@@ -14,6 +14,24 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const userTypes = {
+    etudiant: {
+      apiType: 'etudiant',
+      route: '/student/dashboard',
+      label: 'Email académique'
+    },
+    enseignant: {
+      apiType: 'enseignant',
+      route: '/teacher/dashboard',
+      label: 'Email professionnel'
+    },
+    admin: {
+      apiType: 'admin',
+      route: '/admin/dashboard',
+      label: 'Email administrateur'
+    }
+  };
+
   const handleUserTypeSelect = (type) => {
     setUserType(type);
     setError('');
@@ -29,8 +47,8 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
+    setError('');
 
     try {
       console.log("Tentative de connexion avec:", {
@@ -56,38 +74,20 @@ function Login() {
           email: response.data.data.email,
           firstName: response.data.data.firstName,
           lastName: response.data.data.lastName,
-          role: userType // Important : utiliser le userType de la connexion
+          role: userType
         };
         
         localStorage.setItem('user', JSON.stringify(userData));
         
-        console.log("Données stockées:", {
-          token: response.data.token,
-          userData: userData
-        });
-
         // Redirection basée sur le type d'utilisateur
-        switch (userType) {
-          case 'etudiant':
-            navigate('/student/dashboard', { 
-              replace: true, 
-              state: { authenticated: true } 
-            });
-            break;
-          case 'enseignant':
-            navigate('/teacher/dashboard', { 
-              replace: true, 
-              state: { authenticated: true } 
-            });
-            break;
-          case 'admin':
-            navigate('/admin/dashboard', { 
-              replace: true, 
-              state: { authenticated: true } 
-            });
-            break;
-          default:
-            setError('Type d\'utilisateur non reconnu');
+        const userTypeConfig = userTypes[userType];
+        if (userTypeConfig) {
+          navigate(userTypeConfig.route, { 
+            replace: true, 
+            state: { authenticated: true } 
+          });
+        } else {
+          setError('Type d\'utilisateur non reconnu');
         }
       } else {
         setError(response.data.message || 'Erreur de connexion');
@@ -97,20 +97,6 @@ function Login() {
       setError(err.response?.data?.message || 'Erreur lors de la connexion');
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Fonction pour obtenir le label de l'email selon le type d'utilisateur
-  const getEmailLabel = () => {
-    switch (userType) {
-      case 'student':
-        return 'Email ';
-      case 'supervisor':
-        return 'Email ';
-      case 'admin':
-        return 'Email administrateur';
-      default:
-        return 'Email';
     }
   };
 
@@ -159,7 +145,7 @@ function Login() {
         ) : (
           <form onSubmit={handleSubmit} className="login-form">
             <div className="form-group">
-              <label>{getEmailLabel()}</label>
+              <label>{userTypes[userType]?.label || 'Email'}</label>
               <input
                 type="email"
                 name="email"

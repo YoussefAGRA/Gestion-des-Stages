@@ -14,7 +14,7 @@
     "@react-three/fiber": "^8.15.11",
     "@react-three/postprocessing": "^2.15.11",
     "@tanstack/react-query": "^4.29.19",
-    "axios": "^1.6.2",
+    "axios": "^1.8.3",
     "framer-motion": "^10.16.4",
     "gsap": "^3.12.2",
     "react": "^18.2.0",
