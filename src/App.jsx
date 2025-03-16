@@ -60,7 +60,7 @@ function AppContent() {
           <Route 
             path="/student/dashboard" 
             element={
-              <PrivateRoute userType="student">
+              <PrivateRoute userType="etudiant">
                 <PageTransition>
                   <StudentDashboard />
                 </PageTransition>

@@ -15,7 +15,7 @@ function AdminDashboard() {
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem('user'));
-    if (!user || user.userType !== 'admin') {
+    if (!user || user.role !== 'admin') {
       navigate('/login');
       return;
     }

@@ -50,7 +50,7 @@ function Dashboard() {
     const fetchUserData = async () => {
       try {
         const user = JSON.parse(localStorage.getItem('user'));
-        if (!user || user.userType !== 'enseignant') {
+        if (!user || user.role !== 'enseignant') {
           navigate('/login');
           return;
         }

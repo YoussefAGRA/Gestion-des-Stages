@@ -15,13 +15,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
 
   const handleUserTypeSelect = (type) => {
-    // Convertir les types d'utilisateurs pour correspondre à l'enum du backend
-    const typeMapping = {
-      'etudiant': 'student',
-      'enseignant': 'supervisor',
-      'admin': 'admin'
-    };
-    setUserType(typeMapping[type]);
+    setUserType(type);
     setError('');
   };
 
@@ -41,71 +35,66 @@ function Login() {
     try {
       console.log("Tentative de connexion avec:", {
         email: formData.email,
-        role: userType
+        userType: userType
       });
 
       const response = await axios.post('http://localhost:5001/api/auth/login', {
         email: formData.email,
-        password: formData.password
+        password: formData.password,
+        userType: userType
       });
 
-      console.log("Réponse du serveur:", response.data);
+      console.log("Réponse complète du serveur:", response);
 
-      if (response.data.success && response.data.data.token) {
-        // Stocker le token et les données utilisateur
-        localStorage.setItem('token', response.data.data.token);
-        localStorage.setItem('user', JSON.stringify({
-          id: response.data.data.user.id,
-          email: response.data.data.user.email,
-          role: response.data.data.user.role,
-          firstName: response.data.data.user.firstName,
-          lastName: response.data.data.user.lastName
-        }));
-
-        console.log("Données utilisateur stockées:", {
-          token: response.data.data.token,
-          user: response.data.data.user
+      if (response.data.success) {
+        // Stocker le token
+        localStorage.setItem('token', response.data.token);
+        
+        // Stocker les données utilisateur
+        const userData = {
+          id: response.data.data.id,
+          email: response.data.data.email,
+          firstName: response.data.data.firstName,
+          lastName: response.data.data.lastName,
+          role: userType // Important : utiliser le userType de la connexion
+        };
+        
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        console.log("Données stockées:", {
+          token: response.data.token,
+          userData: userData
         });
 
-        // Redirection basée sur le rôle
-        let redirectPath = '/';
-        switch (response.data.data.user.role) {
-          case 'student':
-            redirectPath = '/student/dashboard';
+        // Redirection basée sur le type d'utilisateur
+        switch (userType) {
+          case 'etudiant':
+            navigate('/student/dashboard', { 
+              replace: true, 
+              state: { authenticated: true } 
+            });
             break;
-          case 'supervisor':
-            redirectPath = '/teacher/dashboard';
+          case 'enseignant':
+            navigate('/teacher/dashboard', { 
+              replace: true, 
+              state: { authenticated: true } 
+            });
             break;
           case 'admin':
-            redirectPath = '/admin/dashboard';
+            navigate('/admin/dashboard', { 
+              replace: true, 
+              state: { authenticated: true } 
+            });
             break;
           default:
-            throw new Error('Rôle utilisateur invalide');
+            setError('Type d\'utilisateur non reconnu');
         }
-
-        console.log("Redirection vers:", redirectPath);
-        navigate(redirectPath);
       } else {
-        throw new Error('Token non reçu');
+        setError(response.data.message || 'Erreur de connexion');
       }
     } catch (err) {
       console.error("Erreur de connexion:", err);
-      if (err.response) {
-        // Le serveur a répondu avec un code d'erreur
-        console.error("Détails de l'erreur:", {
-          status: err.response.status,
-          data: err.response.data
-        });
-        setError(err.response.data.message || 'Une erreur est survenue lors de la connexion');
-      } else if (err.request) {
-        // La requête a été faite mais aucune réponse n'a été reçue
-        console.error("Pas de réponse du serveur");
-        setError('Impossible de joindre le serveur. Veuillez vérifier votre connexion internet.');
-      } else {
-        // Une erreur s'est produite lors de la configuration de la requête
-        console.error("Erreur de configuration:", err.message);
-        setError('Une erreur est survenue lors de la configuration de la requête');
-      }
+      setError(err.response?.data?.message || 'Erreur lors de la connexion');
     } finally {
       setLoading(false);
     }

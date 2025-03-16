@@ -4,7 +4,7 @@ import './Dashboard.css';
 import './ProfileImage.css';
 import axios from 'axios';
 import { toast } from 'react-toastify';
-import { FaPlus, FaEnvelope, FaBell, FaSpinner } from 'react-icons/fa';
+import { FaHome, FaPlus, FaFile, FaBell, FaBook, FaEnvelope, FaCog, FaClock, FaCheckCircle, FaTimesCircle, FaTrophy, FaExclamationTriangle } from 'react-icons/fa';
 import { motion } from 'framer-motion';
 
 // URL du backend
@@ -63,10 +63,10 @@ const StageStatus = ({ internship, onSubmit }) => {
     return (
       <div className="status-card no-stage">
         <EmptyState
-          icon="🎓"
-          title="Aucun stage en cours"
-          message="Vous n'avez pas encore soumis de demande de stage. Commencez dès maintenant pour lancer votre carrière professionnelle !"
-          actionLabel="Soumettre une demande"
+          icon={<FaPlus size={32} />}
+          title="Commencez votre parcours professionnel"
+          message="Vous n'avez pas encore de stage en cours. Soumettez une demande pour débuter votre expérience professionnelle."
+          actionLabel="Soumettre une demande de stage"
           onAction={() => onSubmit()}
         />
       </div>
@@ -76,24 +76,28 @@ const StageStatus = ({ internship, onSubmit }) => {
   const getStatusInfo = (status) => {
     const statusMap = {
       'pending': {
-        label: 'En attente',
-        icon: '⏳',
-        class: 'pending'
+        label: 'En attente de validation',
+        icon: <FaClock size={24} />,
+        class: 'pending',
+        description: 'Votre demande est en cours d\'examen par l\'administration.'
       },
       'approved': {
-        label: 'Approuvé',
-        icon: '✅',
-        class: 'approved'
+        label: 'Stage approuvé',
+        icon: <FaCheckCircle size={24} />,
+        class: 'approved',
+        description: 'Félicitations ! Votre stage a été approuvé.'
       },
       'rejected': {
-        label: 'Refusé',
-        icon: '❌',
-        class: 'rejected'
+        label: 'Stage refusé',
+        icon: <FaTimesCircle size={24} />,
+        class: 'rejected',
+        description: 'Votre demande de stage a été refusée. Contactez l\'administration pour plus d\'informations.'
       },
       'completed': {
-        label: 'Terminé',
-        icon: '🎉',
-        class: 'completed'
+        label: 'Stage terminé',
+        icon: <FaTrophy size={24} />,
+        class: 'completed',
+        description: 'Vous avez complété votre stage avec succès !'
       }
     };
     return statusMap[status] || statusMap.pending;
@@ -103,14 +107,15 @@ const StageStatus = ({ internship, onSubmit }) => {
 
   return (
     <div className={`status-card stage-${statusInfo.class}`}>
-      <h3>
-        {statusInfo.icon} Statut du Stage
-      </h3>
+      <div className="status-header">
+        {statusInfo.icon}
+        <h3>{statusInfo.label}</h3>
+      </div>
+      <p className="status-description">{statusInfo.description}</p>
       <div className="stage-info">
         <p><strong>Entreprise:</strong> {internship.company_name}</p>
-        <p><strong>Statut:</strong> {statusInfo.label}</p>
-        <p><strong>Date de début:</strong> {new Date(internship.start_date).toLocaleDateString()}</p>
-        <p><strong>Date de fin:</strong> {new Date(internship.end_date).toLocaleDateString()}</p>
+        <p><strong>Période:</strong> {new Date(internship.start_date).toLocaleDateString()} - {new Date(internship.end_date).toLocaleDateString()}</p>
+        <p><strong>Encadrant:</strong> {internship.supervisor_name}</p>
         <p><strong>Description:</strong> {internship.description}</p>
       </div>
     </div>
@@ -184,6 +189,272 @@ const Notifications = ({ notifications }) => {
   );
 };
 
+// Types de documents acceptés
+const DOCUMENT_TYPES = {
+  ATTESTATION: 'attestation',
+  FICHE_NOTATION: 'fiche_notation',
+  RAPPORT: 'rapport',
+  PRESENTATION: 'presentation'
+};
+
+const DOCUMENT_LABELS = {
+  [DOCUMENT_TYPES.ATTESTATION]: 'Attestation de stage',
+  [DOCUMENT_TYPES.FICHE_NOTATION]: 'Fiche de notation',
+  [DOCUMENT_TYPES.RAPPORT]: 'Rapport de stage',
+  [DOCUMENT_TYPES.PRESENTATION]: 'Présentation'
+};
+
+const ProfilePictureSection = ({ currentImage, onImageUpdate, onError }) => {
+  const [previewImage, setPreviewImage] = useState(currentImage);
+  const [showModal, setShowModal] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = React.useRef(null);
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file
+    if (file.size > 5000000) {
+      toast.error('L\'image est trop grande. Taille maximum: 5MB');
+      return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!validTypes.includes(file.type)) {
+      toast.error('Format d\'image invalide. Utilisez JPG ou PNG');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+
+      // Upload file
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await api.post('/students/profile-image', formData, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.data.success) {
+        const imageUrl = response.data.imageUrl;
+        setPreviewImage(imageUrl);
+        onImageUpdate(imageUrl);
+        toast.success('Photo de profil mise à jour avec succès');
+        
+        // Update the profile image in the sidebar
+        const sidebarProfileImage = document.querySelector('.sidebar .profile-image');
+        if (sidebarProfileImage) {
+          sidebarProfileImage.src = imageUrl;
+        }
+      } else {
+        throw new Error(response.data.message || 'Erreur lors du téléversement de l\'image');
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(error.message || 'Erreur lors du téléversement de l\'image');
+      setPreviewImage(currentImage);
+      if (onError) onError(error);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
+  };
+
+  return (
+    <div className="settings-card">
+      <h3>
+        <i className="fas fa-camera"></i>
+        Photo de profil
+      </h3>
+      <div className="profile-image-container">
+        <img 
+          src={previewImage || '/default-avatar.png'} 
+          alt="Profile" 
+          className="profile-image"
+          onClick={() => setShowModal(true)}
+        />
+        <button 
+          className="profile-image-edit"
+          onClick={triggerFileInput}
+          disabled={uploading}
+        >
+          <i className="fas fa-camera"></i>
+        </button>
+      </div>
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileSelect}
+        accept="image/png, image/jpeg, image/jpg"
+        style={{ display: 'none' }}
+      />
+      <button 
+        className="save-button" 
+        onClick={triggerFileInput}
+        disabled={uploading}
+      >
+        {uploading ? 'Téléversement...' : 'Changer la photo'}
+      </button>
+
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="upload-modal" onClick={e => e.stopPropagation()}>
+            <h3>Photo de profil</h3>
+            <img 
+              src={previewImage || '/default-avatar.png'} 
+              alt="Profile Preview" 
+              style={{
+                width: '200px',
+                height: '200px',
+                borderRadius: '50%',
+                objectFit: 'cover',
+                margin: '1rem 0'
+              }}
+            />
+            <div className="upload-area" onClick={triggerFileInput}>
+              <div className="upload-icon">
+                <i className="fas fa-cloud-upload-alt"></i>
+              </div>
+              <p className="upload-text">Cliquez ou glissez une image ici</p>
+              <p className="upload-subtext">JPG ou PNG, max 5MB</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const SettingsSection = () => {
+  const [userData, setUserData] = useState(JSON.parse(localStorage.getItem('user')) || {});
+  const [loading, setLoading] = useState(false);
+
+  const handleImageUpdate = (newImageUrl) => {
+    const updatedUserData = {
+      ...userData,
+      profileImage: newImageUrl
+    };
+    setUserData(updatedUserData);
+    localStorage.setItem('user', JSON.stringify(updatedUserData));
+    
+    // Update the main dashboard's profile image
+    const dashboardElement = document.querySelector('.sidebar .profile-image');
+    if (dashboardElement) {
+      dashboardElement.src = newImageUrl;
+    }
+  };
+
+  return (
+    <div className="settings-section">
+      <div className="settings-header">
+        <h2>Paramètres du compte</h2>
+      </div>
+      
+      <div className="settings-grid">
+        {/* Profile Information */}
+        <div className="settings-card">
+          <h3>
+            <i className="fas fa-user"></i>
+            Informations personnelles
+          </h3>
+          <form className="settings-form">
+            <div className="form-group">
+              <label>Nom</label>
+              <input type="text" name="lastName" placeholder="Votre nom" />
+            </div>
+            <div className="form-group">
+              <label>Prénom</label>
+              <input type="text" name="firstName" placeholder="Votre prénom" />
+            </div>
+            <div className="form-group">
+              <label>Email</label>
+              <input type="email" name="email" placeholder="votre@email.com" />
+            </div>
+            <button type="submit" className="save-button">
+              Enregistrer les modifications
+            </button>
+          </form>
+        </div>
+
+        {/* Password Change */}
+        <div className="settings-card">
+          <h3>
+            <i className="fas fa-lock"></i>
+            Changer le mot de passe
+          </h3>
+          <form className="settings-form">
+            <div className="form-group">
+              <label>Mot de passe actuel</label>
+              <div className="password-input-group">
+                <input type="password" name="currentPassword" placeholder="Mot de passe actuel" />
+                <button type="button" className="password-toggle">
+                  <i className="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Nouveau mot de passe</label>
+              <div className="password-input-group">
+                <input type="password" name="newPassword" placeholder="Nouveau mot de passe" />
+                <button type="button" className="password-toggle">
+                  <i className="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Confirmer le nouveau mot de passe</label>
+              <div className="password-input-group">
+                <input type="password" name="confirmPassword" placeholder="Confirmer le mot de passe" />
+                <button type="button" className="password-toggle">
+                  <i className="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" className="save-button">
+              Mettre à jour le mot de passe
+            </button>
+          </form>
+        </div>
+
+        {/* Profile Picture */}
+        <ProfilePictureSection 
+          currentImage={userData.profileImage}
+          onImageUpdate={handleImageUpdate}
+          onError={(error) => toast.error(error.message)}
+        />
+
+        {/* Account Management */}
+        <div className="settings-card">
+          <h3>
+            <i className="fas fa-shield-alt"></i>
+            Gestion du compte
+          </h3>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+            Attention: La suppression de votre compte est irréversible.
+          </p>
+          <button className="delete-account">
+            Supprimer mon compte
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('accueil');
@@ -196,9 +467,17 @@ const Dashboard = () => {
     encadrant: '',
     contactNom: '',
     contactTel: '',
-    contactEmail: ''
+    contactEmail: '',
+    description: '',
+    technologies: '',
+    taches: ''
   });
-  const [documents, setDocuments] = useState([]);
+  const [documents, setDocuments] = useState({
+    [DOCUMENT_TYPES.ATTESTATION]: null,
+    [DOCUMENT_TYPES.FICHE_NOTATION]: null,
+    [DOCUMENT_TYPES.RAPPORT]: null,
+    [DOCUMENT_TYPES.PRESENTATION]: null
+  });
   const [notifications, setNotifications] = useState([]);
   const [grades, setGrades] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -238,23 +517,23 @@ const Dashboard = () => {
   // Vérification de l'authentification au chargement du composant
   useEffect(() => {
     // Vérifier l'authentification
-      const token = localStorage.getItem('token');
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    const token = localStorage.getItem('token');
+    const userData = JSON.parse(localStorage.getItem('user') || '{}');
       
     console.log('Données utilisateur:', userData);
 
-    if (!token || userData.role !== 'student') {
+    if (!token || userData.role !== 'etudiant') {
       console.log('Non authentifié ou pas un étudiant, redirection vers login');
-      localStorage.clear();
+      localStorage.clear(); // Ne pas effacer le localStorage ici
       navigate('/login');
       return;
     }
 
     // Initialiser les données du formulaire avec les données utilisateur
-      setFormData({
-        firstName: userData.firstName || '',
-        lastName: userData.lastName || '',
-        email: userData.email || '',
+    setFormData({
+      firstName: userData.firstName || '',
+      lastName: userData.lastName || '',
+      email: userData.email || '',
       phone: userData.phone || ''
     });
 
@@ -294,50 +573,6 @@ const Dashboard = () => {
   const handleLogout = () => {
     localStorage.clear();
     navigate('/login');
-  };
-
-  const handleImageChange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    if (file.size > 5000000) {
-      alert('L\'image est trop grande. Taille maximum: 5MB');
-      return;
-    }
-
-    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (!validTypes.includes(file.type)) {
-      alert('Format d\'image invalide. Utilisez JPG ou PNG');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const token = localStorage.getItem('token');
-      const formData = new FormData();
-      formData.append('profile_image', file);
-
-      const response = await fetch('http://localhost:5001/api/users/profile-image', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.message || 'Error uploading profile image');
-      }
-
-      setProfileImage(`${BACKEND_URL}${data.data.image_url}`);
-    } catch (err) {
-      setError(err.message || 'Erreur lors du téléversement de l\'image');
-      console.error('Erreur:', err);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleStageSubmit = async (e) => {
@@ -417,12 +652,12 @@ const Dashboard = () => {
       }
 
       // Add the new document to the list
-      setDocuments(prev => [...prev, {
+      setDocuments(prev => ({ ...prev, [type]: {
         id: data.data.id,
         name: file.name,
         type: type,
         date: new Date().toISOString().split('T')[0]
-      }]);
+      } }));
       
       alert('Document téléversé avec succès!');
     } catch (err) {
@@ -504,13 +739,21 @@ const Dashboard = () => {
           encadrant: '',
           contactNom: '',
           contactTel: '',
-          contactEmail: ''
+          contactEmail: '',
+          description: '',
+          technologies: '',
+          taches: ''
         });
         
         // Réinitialiser tous les états liés au stage
         setStageSubmitted(false);
         setStageStatus('non_soumis');
-        setDocuments([]);
+        setDocuments({
+          [DOCUMENT_TYPES.ATTESTATION]: null,
+          [DOCUMENT_TYPES.FICHE_NOTATION]: null,
+          [DOCUMENT_TYPES.RAPPORT]: null,
+          [DOCUMENT_TYPES.PRESENTATION]: null
+        });
         setGrades([]);
         
         // Nettoyer le localStorage
@@ -671,62 +914,180 @@ const Dashboard = () => {
   };
 
   const renderStageForm = () => {
-        return (
+    return (
       <div className="form-container">
         <form onSubmit={handleStageSubmit}>
-              <div className="form-group">
-            <label htmlFor="entreprise">Entreprise</label>
-                <input 
-                  type="text" 
+          <div className="form-group">
+            <label htmlFor="entreprise">Entreprise *</label>
+            <input 
+              type="text" 
               id="entreprise"
               name="entreprise"
-                  value={stageData.entreprise}
-                  onChange={(e) => setStageData({...stageData, entreprise: e.target.value})}
+              value={stageData.entreprise}
+              onChange={(e) => setStageData({...stageData, entreprise: e.target.value})}
               required
-                />
-              </div>
+            />
+          </div>
 
-              <div className="form-group">
-            <label htmlFor="dateDebut">Date de début</label>
-                <input 
-                  type="date" 
-              id="dateDebut"
-              name="dateDebut"
-                  value={stageData.dateDebut}
-                  onChange={(e) => setStageData({...stageData, dateDebut: e.target.value})}
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="dateDebut">Date de début *</label>
+              <input 
+                type="date" 
+                id="dateDebut"
+                name="dateDebut"
+                value={stageData.dateDebut}
+                onChange={(e) => setStageData({...stageData, dateDebut: e.target.value})}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="dateFin">Date de fin *</label>
+              <input 
+                type="date" 
+                id="dateFin"
+                name="dateFin"
+                value={stageData.dateFin}
+                onChange={(e) => setStageData({...stageData, dateFin: e.target.value})}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="encadrant">Encadrant *</label>
+            <input 
+              type="text" 
+              id="encadrant"
+              name="encadrant"
+              value={stageData.encadrant}
+              onChange={(e) => setStageData({...stageData, encadrant: e.target.value})}
               required
-                />
-              </div>
+            />
+          </div>
 
-              <div className="form-group">
-            <label htmlFor="dateFin">Date de fin</label>
-                <input 
-                  type="date" 
-              id="dateFin"
-              name="dateFin"
-                  value={stageData.dateFin}
-                  onChange={(e) => setStageData({...stageData, dateFin: e.target.value})}
+          <div className="form-group">
+            <label htmlFor="technologies">Technologies utilisées *</label>
+            <input 
+              type="text" 
+              id="technologies"
+              name="technologies"
+              value={stageData.technologies}
+              onChange={(e) => setStageData({...stageData, technologies: e.target.value})}
               required
-                />
-              </div>
+              placeholder="Ex: React, Node.js, MySQL..."
+            />
+          </div>
 
-              <div className="form-group">
-            <label htmlFor="sujet">Sujet du stage</label>
-                <textarea 
-              id="sujet"
-              name="sujet"
-                  value={stageData.sujet}
-                  onChange={(e) => setStageData({...stageData, sujet: e.target.value})}
-                  required
-                />
-              </div>
+          <div className="form-group">
+            <label htmlFor="taches">Tâches principales *</label>
+            <textarea 
+              id="taches"
+              name="taches"
+              value={stageData.taches}
+              onChange={(e) => setStageData({...stageData, taches: e.target.value})}
+              required
+              placeholder="Décrivez les principales tâches que vous effectuerez pendant le stage"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="description">Description détaillée du stage *</label>
+            <textarea 
+              id="description"
+              name="description"
+              value={stageData.description}
+              onChange={(e) => setStageData({...stageData, description: e.target.value})}
+              required
+              placeholder="Décrivez en détail le contexte et les objectifs du stage"
+            />
+          </div>
 
           <button type="submit" className="submit-btn" disabled={loading}>
             {loading ? 'Soumission...' : 'Soumettre la demande'}
-              </button>
-            </form>
-          </div>
-        );
+          </button>
+        </form>
+      </div>
+    );
+  };
+
+  const renderDocumentsUpload = () => {
+    return (
+      <div className="documents-section">
+        <h3>Documents du stage</h3>
+        <div className="documents-grid">
+          {Object.entries(DOCUMENT_TYPES).map(([key, type]) => (
+            <div key={type} className="document-upload-card">
+              <h4>{DOCUMENT_LABELS[type]}</h4>
+              <div className="document-status">
+                {documents[type] ? (
+                  <>
+                    <span className="document-name">{documents[type].name}</span>
+                    <span className="document-date">
+                      Téléversé le {new Date(documents[type].date).toLocaleDateString()}
+                    </span>
+                    <button 
+                      className="delete-btn"
+                      onClick={() => handleDeleteDocument(type)}
+                    >
+                      Supprimer
+                    </button>
+                  </>
+                ) : (
+                  <div className="upload-zone">
+                    <input
+                      type="file"
+                      id={`file-${type}`}
+                      accept=".pdf,.doc,.docx,.ppt,.pptx"
+                      onChange={(e) => handleDocumentUpload(type, e.target.files[0])}
+                      style={{ display: 'none' }}
+                    />
+                    <label htmlFor={`file-${type}`} className="upload-btn">
+                      Téléverser le document
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const handleDeleteDocument = async (type) => {
+    if (!documents[type]) return;
+    
+    if (window.confirm(`Êtes-vous sûr de vouloir supprimer ce document : ${DOCUMENT_LABELS[type]} ?`)) {
+      setLoading(true);
+      try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`http://localhost:5001/api/internships/documents/${documents[type].id}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Erreur lors de la suppression du document');
+        }
+
+        setDocuments(prev => ({
+          ...prev,
+          [type]: null
+        }));
+        
+        toast.success('Document supprimé avec succès');
+      } catch (err) {
+        setError(err.message || 'Erreur lors de la suppression du document');
+        console.error('Erreur:', err);
+        toast.error('Erreur lors de la suppression du document');
+      } finally {
+        setLoading(false);
+      }
+    }
   };
 
   const renderContent = () => {
@@ -734,7 +1095,7 @@ const Dashboard = () => {
       return (
         <div className="loading">
           <div className="spinner"></div>
-          <p>Chargement de vos données...</p>
+          <p>Chargement...</p>
         </div>
       );
     }
@@ -743,7 +1104,7 @@ const Dashboard = () => {
       return (
         <div className="error-state">
           <EmptyState
-            icon="⚠️"
+            icon={<FaExclamationTriangle size={32} />}
             title="Une erreur est survenue"
             message={error}
             actionLabel="Réessayer"
@@ -762,19 +1123,12 @@ const Dashboard = () => {
                 <h2>Bonjour {userData.firstName} 👋</h2>
                 <p>Bienvenue dans votre espace étudiant</p>
               </div>
-              <button className="logout-btn" onClick={handleLogout}>
-                🚪 Déconnexion
-              </button>
             </div>
             
-            <div className="dashboard-grid">
-              <StageStatus 
-                internship={dashboardData.internship}
-                onSubmit={() => setActiveTab('stage')}
-              />
-              <Documents documents={dashboardData.recentDocuments} />
-              <Notifications notifications={dashboardData.unreadNotifications} />
-            </div>
+            <StageStatus 
+              internship={dashboardData.internship}
+              onSubmit={() => setActiveTab('stage')}
+            />
           </div>
         );
 
@@ -782,12 +1136,26 @@ const Dashboard = () => {
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
-              <h2>Gestion du Stage</h2>
-              <button className="logout-btn" onClick={handleLogout}>
-                🚪 Déconnexion
-              </button>
+              <div className="welcome-section">
+                <h2>Gestion du Stage</h2>
+                <p>Soumettez votre demande de stage</p>
+              </div>
             </div>
             {renderStageForm()}
+            {stageSubmitted && renderDocumentsUpload()}
+          </div>
+        );
+
+      case 'documents':
+        return (
+          <div className="dashboard-content">
+            <div className="dashboard-header">
+              <div className="welcome-section">
+                <h2>Documents</h2>
+                <p>Gérez vos documents de stage</p>
+              </div>
+            </div>
+            {renderDocumentsUpload()}
           </div>
         );
 
@@ -795,42 +1163,17 @@ const Dashboard = () => {
         return (
           <div className="dashboard-content">
             <div className="dashboard-header">
-              <h2>Paramètres</h2>
-              <button className="logout-btn" onClick={handleLogout}>
-                🚪 Déconnexion
-              </button>
+              <div className="welcome-section">
+                <h2>Paramètres</h2>
+                <p>Gérez vos informations personnelles</p>
+              </div>
             </div>
-            <div className="settings-section">
-              <h3>Informations personnelles</h3>
-              <div className="form-group">
-                <label>Prénom</label>
-                <input
-                  type="text"
-                  value={formData.firstName}
-                  name="firstName"
-                  onChange={handleInputChange}
-                />
-              </div>
-              <div className="form-group">
-                <label>Nom</label>
-                <input
-                  type="text"
-                  value={formData.lastName}
-                  name="lastName"
-                  onChange={handleInputChange}
-                />
-              </div>
-              <div className="form-group">
-                <label>Email</label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  readOnly
-                />
-              </div>
-              </div>
+            <SettingsSection />
           </div>
         );
+
+      case 'settings':
+        return <SettingsSection />;
 
       default:
         return <div>Sélectionnez un onglet</div>;
@@ -838,47 +1181,52 @@ const Dashboard = () => {
   };
 
   return (
-    <motion.div 
-      className="dashboard-container"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <div className="dashboard-container">
       <div className="sidebar">
-        <div className="sidebar-header">
-          <div className="profile-section">
-            <div className="profile-image-wrapper">
-              {profileImage ? (
-                <img src={profileImage} alt="Profile" className="profile-image" />
-              ) : (
-                <div className="profile-image-placeholder">👤</div>
-              )}
-            </div>
-            <div className="profile-info">
-              <h3>{formData.firstName} {formData.lastName}</h3>
-              <p>{formData.email}</p>
-          </div>
+        <div className="profile-section">
+          <img
+            src={profileImage || '/default-avatar.png'}
+            alt="Profile"
+            className="profile-image"
+          />
+          <h2 className="welcome-text">{userData.firstName}</h2>
         </div>
-        </div>
-        
-        <nav className="sidebar-nav">
-          <button 
+
+        <nav className="nav-menu">
+          <button
             className={`nav-item ${activeTab === 'accueil' ? 'active' : ''}`}
             onClick={() => setActiveTab('accueil')}
           >
-            🏠 Accueil
+            <FaHome /> Accueil
           </button>
-          <button 
+          <button
             className={`nav-item ${activeTab === 'stage' ? 'active' : ''}`}
             onClick={() => setActiveTab('stage')}
           >
-            📝 Stage
+            <FaPlus /> Ajouter un stage
           </button>
-          <button 
+          <button
+            className={`nav-item ${activeTab === 'documents' ? 'active' : ''}`}
+            onClick={() => setActiveTab('documents')}
+          >
+            <FaFile /> Documents
+          </button>
+          <button
+            className={`nav-item ${activeTab === 'notifications' ? 'active' : ''}`}
+            onClick={() => setActiveTab('notifications')}
+          >
+            <FaBell /> Notifications
+            {dashboardData.unreadNotifications?.length > 0 && (
+              <span className="notification-badge">
+                {dashboardData.unreadNotifications.length}
+              </span>
+            )}
+          </button>
+          <button
             className={`nav-item ${activeTab === 'parametres' ? 'active' : ''}`}
             onClick={() => setActiveTab('parametres')}
           >
-            ⚙️ Paramètres
+            <FaCog /> Paramètres
           </button>
         </nav>
       </div>
@@ -886,7 +1234,7 @@ const Dashboard = () => {
       <main className="main-content">
         {renderContent()}
       </main>
-    </motion.div>
+    </div>
   );
 };
 
