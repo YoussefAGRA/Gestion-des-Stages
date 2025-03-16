@@ -53,12 +53,14 @@ function Login() {
     try {
       console.log("Tentative de connexion avec:", {
         email: formData.email,
-        password: formData.password
+        password: formData.password,
+        userType: userType
       });
 
       const response = await axios.post('http://localhost:5000/api/auth/login', {
         email: formData.email,
-        password: formData.password
+        password: formData.password,
+        userType: userTypes[userType].apiType
       });
 
       console.log("Réponse complète du serveur:", response);
@@ -73,19 +75,24 @@ function Login() {
           email: response.data.user.email,
           firstName: response.data.user.first_name,
           lastName: response.data.user.last_name,
-          role: response.data.user.user_type
+          role: userType // Utiliser le type d'utilisateur sélectionné plutôt que celui de l'API
         };
         
+        console.log("Données utilisateur stockées:", userData);
         localStorage.setItem('user', JSON.stringify(userData));
         
-        // Redirection basée sur le type d'utilisateur
-        const userTypeConfig = userTypes[response.data.user.user_type];
+        // Redirection basée sur le type d'utilisateur sélectionné
+        const userTypeConfig = userTypes[userType];
+        console.log("Configuration de redirection:", userTypeConfig);
+        
         if (userTypeConfig) {
+          console.log("Redirection vers:", userTypeConfig.route);
           navigate(userTypeConfig.route, { 
             replace: true, 
             state: { authenticated: true } 
           });
         } else {
+          console.error("Type d'utilisateur non reconnu:", userType);
           setError('Type d\'utilisateur non reconnu');
         }
       } else {

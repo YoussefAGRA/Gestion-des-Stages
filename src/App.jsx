@@ -12,6 +12,7 @@ import PageTransition from './components/PageTransition';
 import ApiTest from './components/ApiTest';
 import PrivateRoute from './components/PrivateRoute';
 import StudentDashboard from './components/student/Dashboard';
+import ProfesseurDashboard from './components/teacher/Dashboard';
 
 function AppContent() {
   const location = useLocation();
@@ -69,6 +70,16 @@ function AppContent() {
               <PrivateRoute>
                 <PageTransition>
                   <StudentDashboard />
+                </PageTransition>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/teacher/dashboard"
+            element={
+              <PrivateRoute>
+                <PageTransition>
+                  <ProfesseurDashboard />
                 </PageTransition>
               </PrivateRoute>
             }

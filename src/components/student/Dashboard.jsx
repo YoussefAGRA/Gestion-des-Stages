@@ -1,261 +1,491 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import './Dashboard.css';
 
 function StudentDashboard() {
-    const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('overview');
-    const [stageInfo, setStageInfo] = useState(null);
-    const [uploadedFiles, setUploadedFiles] = useState({});
-    const [notifications, setNotifications] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
+    const [activeTab, setActiveTab] = useState('accueil');
+    const [internshipInfo, setInternshipInfo] = useState({
+        entreprise: '',
+        dateDebut: '',
+        dateFin: '',
+        superviseur: '',
+        description: ''
+    });
+    const [hasInternship, setHasInternship] = useState(false);
 
-    const user = JSON.parse(localStorage.getItem('user'));
-    const token = localStorage.getItem('token');
+    const [userInfo, setUserInfo] = useState({
+        nom: 'SABIR',
+        prenom: 'Mohammed',
+        email: 'sabir.mohammed@example.com',
+        telephone: '+212 6XX-XXXXXX',
+        profileImage: null
+    });
 
-    useEffect(() => {
-        if (!user || !token) {
-            navigate('/login');
+    const [passwords, setPasswords] = useState({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+    });
+
+    const handleInternshipSubmit = (e) => {
+        e.preventDefault();
+        console.log('Internship info submitted:', internshipInfo);
+        setHasInternship(true);
+    };
+
+    const handleFileUpload = (e) => {
+        const file = e.target.files[0];
+        const fileType = e.target.name;
+        console.log(`Uploading ${fileType}:`, file);
+    };
+
+    const handleProfileImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setUserInfo(prev => ({
+                    ...prev,
+                    profileImage: reader.result
+                }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleUserInfoSubmit = (e) => {
+        e.preventDefault();
+        console.log('User info updated:', userInfo);
+        // Here you would typically make an API call to update the user information
+    };
+
+    const handlePasswordChange = (e) => {
+        e.preventDefault();
+        if (passwords.newPassword !== passwords.confirmPassword) {
+            alert('Les mots de passe ne correspondent pas');
             return;
         }
-
-        fetchStageInfo();
-        fetchNotifications();
-    }, []);
-
-    const fetchStageInfo = async () => {
-        try {
-            const response = await axios.get(`http://localhost:5000/api/student/stage/${user.id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setStageInfo(response.data);
-        } catch (error) {
-            console.error('Erreur lors de la récupération des informations du stage:', error);
-        }
+        console.log('Password change requested');
+        // Here you would typically make an API call to update the password
     };
 
-    const fetchNotifications = async () => {
-        try {
-            const response = await axios.get(`http://localhost:5000/api/student/notifications/${user.id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setNotifications(response.data);
-        } catch (error) {
-            console.error('Erreur lors de la récupération des notifications:', error);
+    const menuItems = [
+        { id: 'accueil', icon: '🏠', label: 'Accueil' },
+        { id: 'ajouter', icon: '➕', label: 'Ajouter un stage' },
+        { id: 'documents', icon: '📄', label: 'Documents' },
+        { id: 'notifications', icon: '🔔', label: 'Notifications' },
+        { id: 'notes', icon: '📝', label: 'Notes' },
+        { id: 'messagerie', icon: '💬', label: 'Messagerie' },
+        { id: 'parametres', icon: '⚙️', label: 'Paramètres' }
+    ];
+
+    // Update the profile circle in the sidebar to show the profile image
+    const ProfileImage = () => {
+        if (userInfo.profileImage) {
+            return <img src={userInfo.profileImage} alt="Profile" className="profile-preview" />;
         }
-    };
-
-    const handleStageSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
-        setSuccessMessage('');
-
-        try {
-            const formData = new FormData(e.target);
-            const stageData = {
-                titre: formData.get('titre'),
-                entreprise: formData.get('entreprise'),
-                superviseur_externe: formData.get('superviseur_externe'),
-                date_debut: formData.get('date_debut'),
-                date_fin: formData.get('date_fin'),
-                description: formData.get('description')
-            };
-
-            await axios.post('http://localhost:5000/api/student/stage', stageData, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            setSuccessMessage('Informations du stage enregistrées avec succès');
-            fetchStageInfo();
-        } catch (error) {
-            setError(error.response?.data?.message || 'Erreur lors de la soumission du stage');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleFileUpload = async (type, file) => {
-        if (!file) return;
-
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('type_document', type);
-
-        try {
-            const response = await axios.post('http://localhost:5000/api/student/documents', formData, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
-
-            setUploadedFiles(prev => ({
-                ...prev,
-                [type]: response.data.filePath
-            }));
-            setSuccessMessage('Document téléchargé avec succès');
-        } catch (error) {
-            setError(error.response?.data?.message || 'Erreur lors du téléchargement du document');
-        }
+        return (
+            <div className="profile-circle">
+                <span>{userInfo.prenom[0]}{userInfo.nom[0]}</span>
+            </div>
+        );
     };
 
     return (
-        <div className="student-dashboard">
-            <div className="dashboard-nav">
-                <button 
-                    className={activeTab === 'overview' ? 'active' : ''} 
-                    onClick={() => setActiveTab('overview')}
-                >
-                    Aperçu
-                </button>
-                <button 
-                    className={activeTab === 'stage-info' ? 'active' : ''} 
-                    onClick={() => setActiveTab('stage-info')}
-                >
-                    Informations du stage
-                </button>
-                <button 
-                    className={activeTab === 'documents' ? 'active' : ''} 
-                    onClick={() => setActiveTab('documents')}
-                >
-                    Documents
-                </button>
-                <button 
-                    className={activeTab === 'notifications' ? 'active' : ''} 
-                    onClick={() => setActiveTab('notifications')}
-                >
-                    Notifications
-                </button>
-            </div>
-
-            {error && <div className="error-message">{error}</div>}
-            {successMessage && <div className="success-message">{successMessage}</div>}
-
-            {activeTab === 'overview' && (
-                <div className="status-cards">
-                    <div className="status-card">
-                        <h3>État du stage</h3>
-                        <p>{stageInfo?.statut || 'Non soumis'}</p>
-                    </div>
-                    <div className="status-card">
-                        <h3>Documents requis</h3>
-                        <ul>
-                            <li className={uploadedFiles.cv ? 'uploaded' : ''}>CV</li>
-                            <li className={uploadedFiles.lettre_motivation ? 'uploaded' : ''}>Lettre de motivation</li>
-                            <li className={uploadedFiles.convention ? 'uploaded' : ''}>Convention de stage</li>
-                        </ul>
+        <div className="dashboard-container">
+            {/* Sidebar */}
+            <aside className="sidebar">
+                <div className="sidebar-header">
+                    <div className="user-profile">
+                        <div className="profile-image">
+                            <ProfileImage />
+                        </div>
+                        <h2>Bonjour {userInfo.prenom}</h2>
                     </div>
                 </div>
-            )}
-
-            {activeTab === 'stage-info' && (
-                <form onSubmit={handleStageSubmit} className="stage-info-form">
-                    <div className="form-group">
-                        <label>Titre du stage</label>
-                        <input 
-                            type="text" 
-                            name="titre" 
-                            required 
-                            defaultValue={stageInfo?.titre}
-                        />
-                    </div>
-                    <div className="form-group">
-                        <label>Entreprise</label>
-                        <input 
-                            type="text" 
-                            name="entreprise" 
-                            required 
-                            defaultValue={stageInfo?.entreprise}
-                        />
-                    </div>
-                    <div className="form-group">
-                        <label>Superviseur externe</label>
-                        <input 
-                            type="text" 
-                            name="superviseur_externe" 
-                            required 
-                            defaultValue={stageInfo?.superviseur_externe}
-                        />
-                    </div>
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Date de début</label>
-                            <input 
-                                type="date" 
-                                name="date_debut" 
-                                required 
-                                defaultValue={stageInfo?.date_debut}
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Date de fin</label>
-                            <input 
-                                type="date" 
-                                name="date_fin" 
-                                required 
-                                defaultValue={stageInfo?.date_fin}
-                            />
-                        </div>
-                    </div>
-                    <div className="form-group">
-                        <label>Description</label>
-                        <textarea 
-                            name="description" 
-                            required 
-                            defaultValue={stageInfo?.description}
-                        />
-                    </div>
-                    <button type="submit" disabled={loading}>
-                        {loading ? 'Enregistrement...' : 'Enregistrer'}
-                    </button>
-                </form>
-            )}
-
-            {activeTab === 'documents' && (
-                <div className="document-upload-grid">
-                    <div className="document-card">
-                        <h3>CV</h3>
-                        <input 
-                            type="file" 
-                            onChange={(e) => handleFileUpload('cv', e.target.files[0])} 
-                        />
-                    </div>
-                    <div className="document-card">
-                        <h3>Lettre de motivation</h3>
-                        <input 
-                            type="file" 
-                            onChange={(e) => handleFileUpload('lettre_motivation', e.target.files[0])} 
-                        />
-                    </div>
-                    <div className="document-card">
-                        <h3>Convention de stage</h3>
-                        <input 
-                            type="file" 
-                            onChange={(e) => handleFileUpload('convention', e.target.files[0])} 
-                        />
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'notifications' && (
-                <div className="notifications-list">
-                    {notifications.map(notification => (
-                        <div key={notification.id} className={`notification ${!notification.lu ? 'unread' : ''}`}>
-                            <div className="notification-header">
-                                <span className="notification-type">{notification.type_notification}</span>
-                                <span className="notification-date">
-                                    {new Date(notification.date_creation).toLocaleDateString()}
-                                </span>
-                            </div>
-                            <p className="notification-message">{notification.message}</p>
-                        </div>
+                <nav className="sidebar-nav">
+                    {menuItems.map(item => (
+                        <button
+                            key={item.id}
+                            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                            onClick={() => setActiveTab(item.id)}
+                        >
+                            <span className="nav-icon">{item.icon}</span>
+                            {item.label}
+                        </button>
                     ))}
+                </nav>
+            </aside>
+
+            {/* Main Content */}
+            <main className="main-content">
+                <div className="content-body">
+                    {activeTab === 'accueil' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Tableau de bord</h2>
+                            {!hasInternship ? (
+                                <div className="no-internship-container">
+                                    <div className="no-internship-message">
+                                        <h3>Aucun stage enregistré</h3>
+                                        <p>Vous n'avez pas encore ajouté de stage. Commencez par ajouter les informations de votre stage.</p>
+                                        <button
+                                            className="add-internship-button"
+                                            onClick={() => setActiveTab('ajouter')}
+                                        >
+                                            Ajouter un stage
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="internship-details">
+                                        <h3>Informations du stage</h3>
+                                        <div className="internship-info-grid">
+                                            <div className="info-card">
+                                                <span className="info-label">Entreprise</span>
+                                                <span className="info-value">{internshipInfo.entreprise}</span>
+                                            </div>
+                                            <div className="info-card">
+                                                <span className="info-label">Date de début</span>
+                                                <span className="info-value">{internshipInfo.dateDebut}</span>
+                                            </div>
+                                            <div className="info-card">
+                                                <span className="info-label">Date de fin</span>
+                                                <span className="info-value">{internshipInfo.dateFin}</span>
+                                            </div>
+                                            <div className="info-card">
+                                                <span className="info-label">Superviseur</span>
+                                                <span className="info-value">{internshipInfo.superviseur}</span>
+                                            </div>
+                                        </div>
+                                        <div className="description-card">
+                                            <h4>Description du stage</h4>
+                                            <p>{internshipInfo.description}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="dashboard-stats-grid">
+                                        <div className="stat-card">
+                                            <h3>Jours Restants</h3>
+                                            <p className="stat-value">45</p>
+                                            <p className="stat-label">Durée du stage</p>
+                                        </div>
+                                        <div className="stat-card">
+                                            <h3>Documents</h3>
+                                            <p className="stat-value">2/4</p>
+                                            <p className="stat-label">Soumis</p>
+                                        </div>
+                                        <div className="stat-card">
+                                            <h3>Tâches</h3>
+                                            <p className="stat-value">8</p>
+                                            <p className="stat-label">En cours</p>
+                                        </div>
+                                        <div className="stat-card">
+                                            <h3>Messages</h3>
+                                            <p className="stat-value">3</p>
+                                            <p className="stat-label">Non lus</p>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    {activeTab === 'ajouter' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Ajouter un stage</h2>
+                            <form onSubmit={handleInternshipSubmit} className="internship-form">
+                                <div className="form-group">
+                                    <label htmlFor="entreprise">Entreprise</label>
+                                    <input
+                                        type="text"
+                                        id="entreprise"
+                                        value={internshipInfo.entreprise}
+                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, entreprise: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="dateDebut">Date de début</label>
+                                    <input
+                                        type="date"
+                                        id="dateDebut"
+                                        value={internshipInfo.dateDebut}
+                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, dateDebut: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="dateFin">Date de fin</label>
+                                    <input
+                                        type="date"
+                                        id="dateFin"
+                                        value={internshipInfo.dateFin}
+                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, dateFin: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="superviseur">Superviseur</label>
+                                    <input
+                                        type="text"
+                                        id="superviseur"
+                                        value={internshipInfo.superviseur}
+                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, superviseur: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="description">Description du stage</label>
+                                    <textarea
+                                        id="description"
+                                        value={internshipInfo.description}
+                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, description: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <button type="submit" className="submit-button">
+                                    Enregistrer
+                                </button>
+                            </form>
+                        </div>
+                    )}
+
+                    {activeTab === 'documents' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Documents</h2>
+                            <div className="documents-grid">
+                                <div className="document-upload-card">
+                                    <h3>Attestation de Stage</h3>
+                                    <div className="upload-zone">
+                                        <input
+                                            type="file"
+                                            name="attestation"
+                                            id="attestation"
+                                            onChange={handleFileUpload}
+                                            accept=".pdf,.doc,.docx"
+                                        />
+                                        <label htmlFor="attestation">
+                                            <span className="upload-icon">📄</span>
+                                            Choisir un fichier
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="document-upload-card">
+                                    <h3>Fiche de Notation</h3>
+                                    <div className="upload-zone">
+                                        <input
+                                            type="file"
+                                            name="notation"
+                                            id="notation"
+                                            onChange={handleFileUpload}
+                                            accept=".pdf,.doc,.docx"
+                                        />
+                                        <label htmlFor="notation">
+                                            <span className="upload-icon">📊</span>
+                                            Choisir un fichier
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="document-upload-card">
+                                    <h3>Rapport de Stage</h3>
+                                    <div className="upload-zone">
+                                        <input
+                                            type="file"
+                                            name="rapport"
+                                            id="rapport"
+                                            onChange={handleFileUpload}
+                                            accept=".pdf,.doc,.docx"
+                                        />
+                                        <label htmlFor="rapport">
+                                            <span className="upload-icon">📑</span>
+                                            Choisir un fichier
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="document-upload-card">
+                                    <h3>Présentation</h3>
+                                    <div className="upload-zone">
+                                        <input
+                                            type="file"
+                                            name="presentation"
+                                            id="presentation"
+                                            onChange={handleFileUpload}
+                                            accept=".pdf,.ppt,.pptx"
+                                        />
+                                        <label htmlFor="presentation">
+                                            <span className="upload-icon">🎯</span>
+                                            Choisir un fichier
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'notifications' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Notifications</h2>
+                            <div className="notifications-list">
+                                {/* Notifications content */}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'notes' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Notes</h2>
+                            <div className="notes-container">
+                                {/* Notes content */}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'messagerie' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Messagerie</h2>
+                            <div className="messages-container">
+                                {/* Messages content */}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'parametres' && (
+                        <div className="dashboard-section fade-in">
+                            <h2>Paramètres</h2>
+                            <div className="settings-container">
+                                {/* Profile Image Section */}
+                                <div className="settings-section">
+                                    <h3>Photo de profil</h3>
+                                    <div className="profile-image-upload">
+                                        <div className="current-profile-image">
+                                            <ProfileImage />
+                                        </div>
+                                        <div className="profile-upload-controls">
+                                            <input
+                                                type="file"
+                                                id="profile-image"
+                                                accept="image/*"
+                                                onChange={handleProfileImageChange}
+                                                className="hidden-input"
+                                            />
+                                            <label htmlFor="profile-image" className="upload-button">
+                                                Changer la photo
+                                            </label>
+                                            {userInfo.profileImage && (
+                                                <button
+                                                    className="remove-button"
+                                                    onClick={() => setUserInfo(prev => ({ ...prev, profileImage: null }))}
+                                                >
+                                                    Supprimer la photo
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Personal Information Section */}
+                                <div className="settings-section">
+                                    <h3>Informations personnelles</h3>
+                                    <form onSubmit={handleUserInfoSubmit} className="settings-form">
+                                        <div className="form-row">
+                                            <div className="form-group">
+                                                <label htmlFor="nom">Nom</label>
+                                                <input
+                                                    type="text"
+                                                    id="nom"
+                                                    value={userInfo.nom}
+                                                    onChange={(e) => setUserInfo(prev => ({ ...prev, nom: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label htmlFor="prenom">Prénom</label>
+                                                <input
+                                                    type="text"
+                                                    id="prenom"
+                                                    value={userInfo.prenom}
+                                                    onChange={(e) => setUserInfo(prev => ({ ...prev, prenom: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="form-row">
+                                            <div className="form-group">
+                                                <label htmlFor="email">Email</label>
+                                                <input
+                                                    type="email"
+                                                    id="email"
+                                                    value={userInfo.email}
+                                                    onChange={(e) => setUserInfo(prev => ({ ...prev, email: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label htmlFor="telephone">Téléphone</label>
+                                                <input
+                                                    type="tel"
+                                                    id="telephone"
+                                                    value={userInfo.telephone}
+                                                    onChange={(e) => setUserInfo(prev => ({ ...prev, telephone: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                        </div>
+                                        <button type="submit" className="submit-button">
+                                            Enregistrer les modifications
+                                        </button>
+                                    </form>
+                                </div>
+
+                                {/* Password Change Section */}
+                                <div className="settings-section">
+                                    <h3>Changer le mot de passe</h3>
+                                    <form onSubmit={handlePasswordChange} className="settings-form">
+                                        <div className="form-group">
+                                            <label htmlFor="current-password">Mot de passe actuel</label>
+                                            <input
+                                                type="password"
+                                                id="current-password"
+                                                value={passwords.currentPassword}
+                                                onChange={(e) => setPasswords(prev => ({ ...prev, currentPassword: e.target.value }))}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-row">
+                                            <div className="form-group">
+                                                <label htmlFor="new-password">Nouveau mot de passe</label>
+                                                <input
+                                                    type="password"
+                                                    id="new-password"
+                                                    value={passwords.newPassword}
+                                                    onChange={(e) => setPasswords(prev => ({ ...prev, newPassword: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label htmlFor="confirm-password">Confirmer le mot de passe</label>
+                                                <input
+                                                    type="password"
+                                                    id="confirm-password"
+                                                    value={passwords.confirmPassword}
+                                                    onChange={(e) => setPasswords(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                                                    required
+                                                />
+                                            </div>
+                                        </div>
+                                        <button type="submit" className="submit-button">
+                                            Mettre à jour le mot de passe
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
-            )}
+            </main>
         </div>
     );
 }
