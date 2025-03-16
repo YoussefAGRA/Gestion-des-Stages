@@ -53,13 +53,12 @@ function Login() {
     try {
       console.log("Tentative de connexion avec:", {
         email: formData.email,
-        userType: userType
+        password: formData.password
       });
 
-      const response = await axios.post('http://localhost:5001/api/auth/login', {
+      const response = await axios.post('http://localhost:5000/api/auth/login', {
         email: formData.email,
-        password: formData.password,
-        userType: userType
+        password: formData.password
       });
 
       console.log("Réponse complète du serveur:", response);
@@ -70,17 +69,17 @@ function Login() {
         
         // Stocker les données utilisateur
         const userData = {
-          id: response.data.data.id,
-          email: response.data.data.email,
-          firstName: response.data.data.firstName,
-          lastName: response.data.data.lastName,
-          role: userType
+          id: response.data.user.id,
+          email: response.data.user.email,
+          firstName: response.data.user.first_name,
+          lastName: response.data.user.last_name,
+          role: response.data.user.user_type
         };
         
         localStorage.setItem('user', JSON.stringify(userData));
         
         // Redirection basée sur le type d'utilisateur
-        const userTypeConfig = userTypes[userType];
+        const userTypeConfig = userTypes[response.data.user.user_type];
         if (userTypeConfig) {
           navigate(userTypeConfig.route, { 
             replace: true, 

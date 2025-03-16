@@ -11,11 +11,12 @@ import Contact from './components/Contact';
 import PageTransition from './components/PageTransition';
 import ApiTest from './components/ApiTest';
 import PrivateRoute from './components/PrivateRoute';
+import StudentDashboard from './components/student/Dashboard';
 
 function AppContent() {
   const location = useLocation();
-  const showFooter = location.pathname !== '/register' && location.pathname !== '/login';
-  const showMainHeader = location.pathname !== '/register' && location.pathname !== '/login';
+  const showFooter = location.pathname !== '/register' && location.pathname !== '/login' && !location.pathname.includes('/dashboard');
+  const showMainHeader = location.pathname !== '/register' && location.pathname !== '/login' && !location.pathname.includes('/dashboard');
 
   return (
     <div className="app-container">
@@ -61,6 +62,16 @@ function AppContent() {
                 <ApiTest />
               </PageTransition>
             } 
+          />
+          <Route
+            path="/student/dashboard"
+            element={
+              <PrivateRoute>
+                <PageTransition>
+                  <StudentDashboard />
+                </PageTransition>
+              </PrivateRoute>
+            }
           />
         </Routes>
       </AnimatePresence>
