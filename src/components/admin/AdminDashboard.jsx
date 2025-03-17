@@ -1,0 +1,317 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import './AdminDashboard.css';
+
+const API_URL = 'http://localhost:5001';
+
+function AdminDashboard() {
+    const [stages, setStages] = useState([]);
+    const [professeurs, setProfesseurs] = useState([]);
+    const [etudiants, setEtudiants] = useState([]);
+    const [statistiques, setStatistiques] = useState({
+        totalStages: 0,
+        stagesEnCours: 0,
+        stagesValides: 0,
+        stagesRefuses: 0
+    });
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [selectedProfesseur, setSelectedProfesseur] = useState('');
+    const [activeTab, setActiveTab] = useState('demandes');
+
+    // Configuration d'axios avec le token
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        }
+    }, []);
+
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+
+            // Récupérer les données en parallèle
+            const [stagesResponse, professeursResponse, etudiantsResponse] = await Promise.all([
+                axios.get(`${API_URL}/api/admin/stages`),
+                axios.get(`${API_URL}/api/admin/professeurs`),
+                axios.get(`${API_URL}/api/admin/etudiants`)
+            ]);
+
+            console.log('Réponse des professeurs:', professeursResponse.data);
+            setStages(stagesResponse.data);
+            setProfesseurs(professeursResponse.data);
+            setEtudiants(etudiantsResponse.data);
+
+            // Calculer les statistiques
+            const totalStages = stagesResponse.data.length;
+            const stagesEnCours = stagesResponse.data.filter(stage => stage.status === 'en_attente').length;
+            const stagesValides = stagesResponse.data.filter(stage => stage.status === 'valide').length;
+            const stagesRefuses = stagesResponse.data.filter(stage => stage.status === 'refuse').length;
+
+            setStatistiques({
+                totalStages,
+                stagesEnCours,
+                stagesValides,
+                stagesRefuses
+            });
+
+        } catch (error) {
+            console.error('Erreur lors du chargement des données:', error);
+            setError('Une erreur est survenue lors du chargement des données. Veuillez réessayer.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Charger les données au montage du composant
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const handleAssignProfessor = async (stageId, professeurId) => {
+        try {
+            console.log('Assignation du professeur:', { stageId, professeurId });
+            const response = await axios.put(`${API_URL}/api/admin/stages/${stageId}/assign-professor`, {
+                professeurId
+            });
+
+            if (response.data.success) {
+                // Rafraîchir les données après l'assignation
+                await fetchData();
+                // Afficher un message de succès
+                alert('Professeur assigné avec succès');
+            } else {
+                alert('Erreur lors de l\'assignation du professeur');
+            }
+        } catch (error) {
+            console.error('Erreur lors de l\'assignation du professeur:', error);
+            alert('Erreur lors de l\'assignation du professeur');
+        }
+    };
+
+    const menuItems = [
+        { id: 'demandes', icon: '📝', label: 'Demandes de stage' },
+        { id: 'etudiants', icon: '👨‍🎓', label: 'Étudiants' },
+        { id: 'professeurs', icon: '👨‍🏫', label: 'Professeurs' },
+        { id: 'statistiques', icon: '📊', label: 'Statistiques' }
+    ];
+
+    const renderStatistiques = () => (
+        <div className="dashboard-section">
+            <h2>Statistiques</h2>
+            <div className="stats-grid">
+                <div className="stat-card">
+                    <h3>Total des stages</h3>
+                    <p className="stat-number">{statistiques.totalStages}</p>
+                </div>
+                <div className="stat-card">
+                    <h3>Stages en cours</h3>
+                    <p className="stat-number">{statistiques.stagesEnCours}</p>
+                </div>
+                <div className="stat-card">
+                    <h3>Stages validés</h3>
+                    <p className="stat-number">{statistiques.stagesValides}</p>
+                </div>
+                <div className="stat-card">
+                    <h3>Stages refusés</h3>
+                    <p className="stat-number">{statistiques.stagesRefuses}</p>
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderEtudiants = () => (
+        <div className="dashboard-section">
+            <h2>Liste des Étudiants</h2>
+            {etudiants.length === 0 ? (
+                <div className="empty-state">
+                    <p>Aucun étudiant inscrit pour le moment.</p>
+                </div>
+            ) : (
+                <div className="table-container">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th>Email</th>
+                                <th>Filière</th>
+                                <th>Stage en cours</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {etudiants.map(etudiant => (
+                                <tr key={etudiant.id}>
+                                    <td>{etudiant.nom}</td>
+                                    <td>{etudiant.prenom}</td>
+                                    <td>{etudiant.email}</td>
+                                    <td>{etudiant.filiere || 'Non assigné'}</td>
+                                    <td>
+                                        {stages.find(s => s.etudiant_id === etudiant.id && s.statut === 'en_attente') 
+                                            ? 'Oui' 
+                                            : 'Non'}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </div>
+    );
+
+    const renderProfesseurs = () => (
+        <div className="dashboard-section">
+            <h2>Liste des Professeurs</h2>
+            {professeurs.length === 0 ? (
+                <div className="empty-state">
+                    <p>Aucun professeur enregistré pour le moment.</p>
+                </div>
+            ) : (
+                <div className="table-container">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th>Email</th>
+                                <th>Département</th>
+                                <th>Stages supervisés</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {professeurs.map(prof => (
+                                <tr key={prof.id}>
+                                    <td>{prof.nom}</td>
+                                    <td>{prof.prenom}</td>
+                                    <td>{prof.email}</td>
+                                    <td>{prof.departement || 'Non assigné'}</td>
+                                    <td>{prof.nombre_stages}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </div>
+    );
+
+    return (
+        <div className="dashboard-container">
+            {loading ? (
+                <div className="loading-state">
+                    <div className="spinner"></div>
+                    <p>Chargement en cours...</p>
+                </div>
+            ) : error ? (
+                <div className="error-state">
+                    <p>{error}</p>
+                    <button onClick={() => window.location.reload()}>Réessayer</button>
+                </div>
+            ) : (
+                <>
+                    {/* Sidebar */}
+                    <aside className="sidebar">
+                        <div className="sidebar-header">
+                            <h2>Tableau de bord Admin</h2>
+                        </div>
+                        <nav className="sidebar-nav">
+                            {menuItems.map(item => (
+                                <button
+                                    key={item.id}
+                                    className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                                    onClick={() => setActiveTab(item.id)}
+                                >
+                                    <span className="nav-icon">{item.icon}</span>
+                                    {item.label}
+                                </button>
+                            ))}
+                        </nav>
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="main-content">
+                        {activeTab === 'demandes' && (
+                            <div className="dashboard-section">
+                                <h2>Demandes de stage</h2>
+                                {stages.length === 0 ? (
+                                    <div className="empty-state">
+                                        <p>Aucune demande de stage n'a été soumise pour le moment.</p>
+                                    </div>
+                                ) : (
+                                    <div className="demandes-list">
+                                        {stages.map(stage => (
+                                            <div key={stage.id} className="demande-card">
+                                                <div className="demande-header">
+                                                    <h3>{stage.titre}</h3>
+                                                    <span className={`status-badge ${stage.statut}`}>
+                                                        {stage.statut === 'en_attente' ? 'En attente' :
+                                                         stage.statut === 'en_attente_professeur' ? 'En attente du professeur' :
+                                                         stage.statut === 'valide' ? 'Validé' : 'Refusé'}
+                                                    </span>
+                                                </div>
+                                                <div className="demande-info">
+                                                    <div className="info-group">
+                                                        <label>Étudiant :</label>
+                                                        <span>{stage.etudiant_prenom} {stage.etudiant_nom}</span>
+                                                    </div>
+                                                    <div className="info-group">
+                                                        <label>Email :</label>
+                                                        <span>{stage.etudiant_email}</span>
+                                                    </div>
+                                                    <div className="info-group">
+                                                        <label>Téléphone :</label>
+                                                        <span>{stage.etudiant_telephone || 'Non renseigné'}</span>
+                                                    </div>
+                                                    <div className="info-group">
+                                                        <label>Entreprise :</label>
+                                                        <span>{stage.entreprise}</span>
+                                                    </div>
+                                                    <div className="info-group">
+                                                        <label>Période :</label>
+                                                        <span>{new Date(stage.date_debut).toLocaleDateString()} - {new Date(stage.date_fin).toLocaleDateString()}</span>
+                                                    </div>
+                                                    <div className="info-group">
+                                                        <label>Superviseur externe :</label>
+                                                        <span>{stage.superviseur_externe}</span>
+                                                    </div>
+                                                    <div className="assign-professor">
+                                                        <select 
+                                                            value={stage.superviseur_id || ''} 
+                                                            onChange={(e) => handleAssignProfessor(stage.id, e.target.value)}
+                                                        >
+                                                            <option value="">Sélectionner un professeur</option>
+                                                            {professeurs && professeurs.length > 0 ? (
+                                                                professeurs.map(prof => {
+                                                                    console.log('Professeur:', prof);
+                                                                    return (
+                                                                        <option key={prof.enseignant_id} value={prof.enseignant_id}>
+                                                                            {prof.nom} {prof.prenom}
+                                                                        </option>
+                                                                    );
+                                                                })
+                                                            ) : (
+                                                                <option value="" disabled>Aucun professeur disponible</option>
+                                                            )}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {activeTab === 'etudiants' && renderEtudiants()}
+                        {activeTab === 'professeurs' && renderProfesseurs()}
+                        {activeTab === 'statistiques' && renderStatistiques()}
+                    </main>
+                </>
+            )}
+        </div>
+    );
+}
+
+export default AdminDashboard; 

@@ -39,35 +39,43 @@ function StudentDashboard() {
         confirmPassword: ''
     });
 
-    // Configuration d'axios avec le token
-    useEffect(() => {
-        const token = localStorage.getItem('token');
-        if (token) {
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        }
-    }, []);
-
     // Charger les données de l'utilisateur et du stage
     useEffect(() => {
-        const fetchData = async () => {
+        const fetchUserData = async () => {
             try {
                 setLoading(true);
                 setError(null);
 
-                // Récupérer les informations de l'étudiant depuis le localStorage
+                // Récupérer les données de l'utilisateur du localStorage
                 const userData = JSON.parse(localStorage.getItem('user'));
-                if (userData) {
-                    setUserInfo({
-                        nom: userData.lastName || '',
-                        prenom: userData.firstName || '',
-                        email: userData.email || '',
-                        telephone: '',
-                        profileImage: null
-                    });
+                if (!userData) {
+                    throw new Error('Aucune donnée utilisateur trouvée');
                 }
 
+                // Mettre à jour les informations de base
+                setUserInfo(prev => ({
+                    ...prev,
+                    nom: userData.last_name || '',
+                    prenom: userData.first_name || '',
+                    email: userData.email || ''
+                }));
+
+                // Récupérer les informations supplémentaires depuis le backend
                 try {
-                    // Récupérer les informations du stage
+                    const response = await axios.get(`${API_URL}/api/student/profile/${userData.id}`);
+                    if (response.data.success) {
+                        setUserInfo(prev => ({
+                            ...prev,
+                            telephone: response.data.user.telephone || ''
+                        }));
+                    }
+                } catch (err) {
+                    console.warn('Erreur lors de la récupération des informations supplémentaires:', err);
+                    // Ne pas bloquer le chargement si les informations supplémentaires échouent
+                }
+
+                // Récupérer les informations du stage
+                try {
                     const stageResponse = await axios.get(`${API_URL}/api/student/internship`);
                     if (stageResponse.data) {
                         setInternshipInfo(stageResponse.data);
@@ -79,14 +87,22 @@ function StudentDashboard() {
                 }
 
                 setLoading(false);
-            } catch (err) {
-                console.error('Erreur générale:', err);
-                setError('Une erreur est survenue lors du chargement des données');
+            } catch (error) {
+                console.error('Erreur lors du chargement des données:', error);
+                setError(error.message || 'Erreur lors du chargement des données');
                 setLoading(false);
             }
         };
 
-        fetchData();
+        fetchUserData();
+    }, []);
+
+    // Configuration d'axios avec le token
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        }
     }, []);
 
     const handleInternshipSubmit = async (e) => {
@@ -219,42 +235,99 @@ function StudentDashboard() {
     const handleUserInfoSubmit = async (e) => {
         e.preventDefault();
         try {
-            await axios.put(`${API_URL}/api/student/profile`, userInfo);
-            alert('Profil mis à jour avec succès');
-            
-            // Rafraîchir les données utilisateur
-            const userData = JSON.parse(localStorage.getItem('user'));
-            if (userData) {
+            // Validation des champs
+            if (!userInfo.nom || !userInfo.prenom || !userInfo.email || !userInfo.telephone) {
+                alert('Veuillez remplir tous les champs');
+                return;
+            }
+
+            // Validation du format de l'email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(userInfo.email)) {
+                alert('Veuillez entrer une adresse email valide');
+                return;
+            }
+
+            // Validation du numéro de téléphone (format marocain)
+            const phoneRegex = /^(?:(?:\+|00)212|0)[5-7]\d{8}$/;
+            if (!phoneRegex.test(userInfo.telephone)) {
+                alert('Veuillez entrer un numéro de téléphone valide (format marocain)');
+                return;
+            }
+
+            const response = await axios.put(`${API_URL}/api/student/profile`, {
+                nom: userInfo.nom,
+                prenom: userInfo.prenom,
+                email: userInfo.email,
+                telephone: userInfo.telephone
+            });
+
+            if (response.data.success) {
+                // Mettre à jour le localStorage avec les nouvelles informations
+                const currentUser = JSON.parse(localStorage.getItem('user'));
+                const updatedUser = {
+                    ...currentUser,
+                    first_name: userInfo.prenom,
+                    last_name: userInfo.nom,
+                    email: userInfo.email
+                };
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+                
+                // Mettre à jour l'état avec les données du serveur
                 setUserInfo(prev => ({
                     ...prev,
-                    nom: userData.lastName,
-                    prenom: userData.firstName,
-                    email: userData.email
+                    nom: response.data.user.last_name,
+                    prenom: response.data.user.first_name,
+                    email: response.data.user.email,
+                    telephone: response.data.user.telephone
                 }));
+                
+                alert('Profil mis à jour avec succès');
+            } else {
+                alert(response.data.message || 'Erreur lors de la mise à jour du profil');
             }
         } catch (err) {
-            console.error('Erreur lors de la mise à jour du profil:', err);
-            alert('Une erreur est survenue lors de la mise à jour du profil');
+            console.error('Erreur détaillée:', err);
+            const errorMessage = err.response?.data?.message || 'Une erreur est survenue lors de la mise à jour du profil';
+            alert(errorMessage);
         }
     };
 
     const handlePasswordChange = async (e) => {
         e.preventDefault();
+        
+        // Vérifier que les mots de passe correspondent
         if (passwords.newPassword !== passwords.confirmPassword) {
-            alert('Les mots de passe ne correspondent pas');
+            alert('Les nouveaux mots de passe ne correspondent pas');
             return;
         }
+
+        // Vérifier la longueur minimale du mot de passe
+        if (passwords.newPassword.length < 6) {
+            alert('Le nouveau mot de passe doit contenir au moins 6 caractères');
+            return;
+        }
+
         try {
-            await axios.put(`${API_URL}/api/student/change-password`, passwords);
-            alert('Mot de passe modifié avec succès');
-            setPasswords({
-                currentPassword: '',
-                newPassword: '',
-                confirmPassword: ''
+            const response = await axios.put(`${API_URL}/api/student/change-password`, {
+                currentPassword: passwords.currentPassword,
+                newPassword: passwords.newPassword
             });
+
+            if (response.data.success) {
+                alert('Mot de passe modifié avec succès');
+                // Réinitialiser le formulaire
+                setPasswords({
+                    currentPassword: '',
+                    newPassword: '',
+                    confirmPassword: ''
+                });
+            } else {
+                alert('Erreur lors du changement de mot de passe');
+            }
         } catch (err) {
             console.error('Erreur lors du changement de mot de passe:', err);
-            alert('Une erreur est survenue lors du changement de mot de passe');
+            alert(err.response?.data?.message || 'Une erreur est survenue lors du changement de mot de passe');
         }
     };
 
@@ -380,7 +453,7 @@ function StudentDashboard() {
                                 <div className="profile-image">
                                     <ProfileImage />
                                 </div>
-                                <h2>Bonjour {userInfo.prenom || 'Étudiant'}</h2>
+                                <h2>Bonjour {userInfo.prenom} {userInfo.nom}</h2>
                             </div>
                         </div>
                         <nav className="sidebar-nav">

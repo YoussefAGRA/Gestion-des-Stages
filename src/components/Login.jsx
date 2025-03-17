@@ -66,41 +66,24 @@ function Login() {
       console.log("Réponse complète du serveur:", response);
 
       if (response.data.success) {
-        // Stocker le token
+        // Stocker le token et les informations de l'utilisateur
         localStorage.setItem('token', response.data.token);
-        
-        // Stocker les données utilisateur
-        const userData = {
+        localStorage.setItem('user', JSON.stringify({
           id: response.data.user.id,
           email: response.data.user.email,
-          firstName: response.data.user.first_name,
-          lastName: response.data.user.last_name,
-          role: userType // Utiliser le type d'utilisateur sélectionné plutôt que celui de l'API
-        };
-        
-        console.log("Données utilisateur stockées:", userData);
-        localStorage.setItem('user', JSON.stringify(userData));
-        
-        // Redirection basée sur le type d'utilisateur sélectionné
-        const userTypeConfig = userTypes[userType];
-        console.log("Configuration de redirection:", userTypeConfig);
-        
-        if (userTypeConfig) {
-          console.log("Redirection vers:", userTypeConfig.route);
-          navigate(userTypeConfig.route, { 
-            replace: true, 
-            state: { authenticated: true } 
-          });
-        } else {
-          console.error("Type d'utilisateur non reconnu:", userType);
-          setError('Type d\'utilisateur non reconnu');
-        }
+          role: response.data.user.user_type,
+          first_name: response.data.user.first_name,
+          last_name: response.data.user.last_name
+        }));
+
+        // Rediriger vers le dashboard approprié
+        navigate(userTypes[userType].route);
       } else {
-        setError(response.data.message || 'Erreur de connexion');
+        setError(response.data.message || 'Erreur lors de la connexion');
       }
-    } catch (err) {
-      console.error("Erreur de connexion:", err);
-      setError(err.response?.data?.message || 'Erreur lors de la connexion');
+    } catch (error) {
+      console.error("Erreur lors de la connexion:", error);
+      setError(error.response?.data?.message || 'Erreur lors de la connexion');
     } finally {
       setLoading(false);
     }
