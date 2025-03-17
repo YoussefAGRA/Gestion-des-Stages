@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Register.css';
 import RegisterHeader from './RegisterHeader';
-
-const API_URL = 'http://localhost:5000';
+import API_URL from '../config/api';
 
 function Register() {
   const navigate = useNavigate();
@@ -31,17 +30,37 @@ function Register() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        console.log('Chargement des données depuis:', API_URL);
+        setLoading(true);
+        setError('');
+
         const [filieresRes, departementsRes] = await Promise.all([
           axios.get(`${API_URL}/api/filieres`),
           axios.get(`${API_URL}/api/departements`)
         ]);
+
+        console.log('Filières reçues:', filieresRes.data);
+        console.log('Départements reçus:', departementsRes.data);
+
         setFilieres(filieresRes.data);
         setDepartements(departementsRes.data);
+        setLoading(false);
       } catch (error) {
-        console.error('Erreur lors du chargement des données:', error);
-        setError('Erreur lors du chargement des données');
+        console.error('Erreur détaillée:', error);
+        if (error.response) {
+          console.error('Réponse du serveur:', error.response.data);
+          setError(`Erreur serveur: ${error.response.data.message || 'Erreur inconnue'}`);
+        } else if (error.request) {
+          console.error('Pas de réponse du serveur');
+          setError('Le serveur ne répond pas. Veuillez réessayer plus tard.');
+        } else {
+          console.error('Erreur de configuration:', error.message);
+          setError('Erreur de configuration de la requête');
+        }
+        setLoading(false);
       }
     };
+
     fetchData();
   }, []);
 
@@ -149,6 +168,12 @@ function Register() {
       <RegisterHeader />
       <div className="register-container">
         <h2>Inscription</h2>
+
+        {loading && (
+          <div className="loading-message">
+            Chargement des données...
+          </div>
+        )}
 
         {error && (
           <div className="error-message">

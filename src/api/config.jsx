@@ -5,7 +5,7 @@ const Users = () => {
     const [users, setUsers] = useState([]);
 
     useEffect(() => {
-        axios.get('http://localhost:5000/users')
+        axios.get('http://localhost:5001/users')
             .then((response) => {
                 setUsers(response.data);
             })

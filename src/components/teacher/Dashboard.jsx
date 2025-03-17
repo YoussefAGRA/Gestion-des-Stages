@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import axios from 'axios';
 
+const API_URL = 'http://localhost:5001';
+
 function ProfesseurDashboard() {
   const [activeTab, setActiveTab] = useState('accueil');
   const [loading, setLoading] = useState(true);
@@ -77,7 +79,7 @@ function ProfesseurDashboard() {
 
         try {
           // Récupérer les stages en attente
-          const stagesResponse = await axios.get('http://localhost:5000/api/teacher/pending-stages');
+          const stagesResponse = await axios.get(`${API_URL}/api/teacher/pending-stages`);
           if (stagesResponse.data) {
             setStagesEnAttente(stagesResponse.data);
           }
@@ -88,7 +90,7 @@ function ProfesseurDashboard() {
 
         try {
           // Récupérer les projets à noter
-          const projetsResponse = await axios.get('http://localhost:5000/api/teacher/pending-projects');
+          const projetsResponse = await axios.get(`${API_URL}/api/teacher/pending-projects`);
           if (projetsResponse.data) {
             setProjetsANoter(projetsResponse.data);
           }
@@ -99,7 +101,7 @@ function ProfesseurDashboard() {
 
         try {
           // Récupérer les rapports à évaluer
-          const rapportsResponse = await axios.get('http://localhost:5000/api/teacher/pending-reports');
+          const rapportsResponse = await axios.get(`${API_URL}/api/teacher/pending-reports`);
           if (rapportsResponse.data) {
             setRapportsAEvaluer(rapportsResponse.data);
           }
@@ -122,8 +124,10 @@ function ProfesseurDashboard() {
   // Fonction pour valider un stage
   const handleValiderStage = async (stageId, decision) => {
     try {
-      await axios.post(`/api/teacher/validate-stage/${stageId}`, { decision });
-      setStagesEnAttente(stages => stages.filter(stage => stage.id !== stageId));
+      await axios.post(`${API_URL}/api/teacher/validate-stage/${stageId}`, { decision });
+      // Rafraîchir la liste des stages après validation
+      const response = await axios.get(`${API_URL}/api/teacher/pending-stages`);
+      setStagesEnAttente(response.data);
     } catch (err) {
       console.error('Erreur lors de la validation du stage:', err);
       alert('Une erreur est survenue lors de la validation du stage');
@@ -133,49 +137,17 @@ function ProfesseurDashboard() {
   // Fonction pour noter un projet
   const handleNoterProjet = async (projetId, note, commentaire) => {
     try {
-      await axios.post(`/api/teacher/grade-project/${projetId}`, { note, commentaire });
-      setProjetsANoter(projets => projets.filter(projet => projet.id !== projetId));
+      await axios.post(`${API_URL}/api/teacher/grade-project/${projetId}`, { 
+        note, 
+        commentaire 
+      });
+      // Rafraîchir la liste des projets après notation
+      const response = await axios.get(`${API_URL}/api/teacher/pending-projects`);
+      setProjetsANoter(response.data);
     } catch (err) {
       console.error('Erreur lors de la notation du projet:', err);
       alert('Une erreur est survenue lors de la notation du projet');
     }
-  };
-
-  // Fonction pour simuler l'ajout d'un stage en attente
-  const handleAjouterStageTest = () => {
-    const nouveauStage = {
-      id: Date.now(),
-      etudiant: 'Mohammed SABIR',
-      entreprise: 'TechCorp',
-      sujet: 'Développement d\'une application web',
-      dateDebut: '2024-02-01',
-      dateFin: '2024-07-31'
-    };
-    setStagesEnAttente([...stagesEnAttente, nouveauStage]);
-  };
-
-  // Fonction pour simuler l'ajout d'un projet à noter
-  const handleAjouterProjetTest = () => {
-    const nouveauProjet = {
-      id: Date.now(),
-      etudiant: 'Mohammed SABIR',
-      titre: 'Application de gestion des stages',
-      dateRemise: '2024-06-15',
-      type: 'PFE'
-    };
-    setProjetsANoter([...projetsANoter, nouveauProjet]);
-  };
-
-  // Fonction pour simuler l'ajout d'un rapport à évaluer
-  const handleAjouterRapportTest = () => {
-    const nouveauRapport = {
-      id: Date.now(),
-      etudiant: 'Mohammed SABIR',
-      titre: 'Rapport de stage - Développement web',
-      dateRemise: '2024-06-01',
-      type: 'Rapport de stage'
-    };
-    setRapportsAEvaluer([...rapportsAEvaluer, nouveauRapport]);
   };
 
   const EmptyState = ({ title, message, icon, actionLabel, onAction }) => (
@@ -208,8 +180,19 @@ function ProfesseurDashboard() {
   const handleUserInfoSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.put('/api/teacher/profile', userInfo);
+      await axios.put(`${API_URL}/api/teacher/profile`, userInfo);
       alert('Profil mis à jour avec succès');
+      
+      // Rafraîchir les données utilisateur
+      const userData = JSON.parse(localStorage.getItem('user'));
+      if (userData) {
+        setUserInfo(prev => ({
+          ...prev,
+          nom: userData.lastName,
+          prenom: userData.firstName,
+          email: userData.email
+        }));
+      }
     } catch (err) {
       console.error('Erreur lors de la mise à jour du profil:', err);
       alert('Une erreur est survenue lors de la mise à jour du profil');
@@ -223,7 +206,7 @@ function ProfesseurDashboard() {
       return;
     }
     try {
-      await axios.put('/api/teacher/change-password', passwords);
+      await axios.put(`${API_URL}/api/teacher/change-password`, passwords);
       alert('Mot de passe modifié avec succès');
       setPasswords({
         currentPassword: '',
@@ -301,9 +284,6 @@ function ProfesseurDashboard() {
                 <div className="dashboard-section fade-in">
                   <div className="section-header">
                     <h2>Validation des stages</h2>
-                    <button className="add-button" onClick={handleAjouterStageTest}>
-                      <span>+</span> Ajouter un stage (Test)
-                    </button>
                   </div>
 
                   {stagesEnAttente.length === 0 ? (
@@ -347,9 +327,6 @@ function ProfesseurDashboard() {
                 <div className="dashboard-section fade-in">
                   <div className="section-header">
                     <h2>Notation des PFE</h2>
-                    <button className="add-button" onClick={handleAjouterProjetTest}>
-                      <span>+</span> Ajouter un projet (Test)
-                    </button>
                   </div>
 
                   {projetsANoter.length === 0 ? (
@@ -405,9 +382,6 @@ function ProfesseurDashboard() {
                 <div className="dashboard-section fade-in">
                   <div className="section-header">
                     <h2>Rapports à évaluer</h2>
-                    <button className="add-button" onClick={handleAjouterRapportTest}>
-                      <span>+</span> Ajouter un rapport (Test)
-                    </button>
                   </div>
 
                   {rapportsAEvaluer.length === 0 ? (
