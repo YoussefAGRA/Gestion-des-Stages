@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './Dashboard.css';
 import axios from 'axios';
+import { format, differenceInDays } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import DemandeEncadrement from './DemandeEncadrement';
+import HistoriqueDemandes from './HistoriqueDemandes';
 
 const API_URL = 'http://localhost:5001';
 
 function StudentDashboard() {
-    const [activeTab, setActiveTab] = useState('accueil');
+    const [activeTab, setActiveTab] = useState('overview');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [internshipInfo, setInternshipInfo] = useState({
@@ -137,7 +141,7 @@ function StudentDashboard() {
                 setHasInternship(true);
                 setInternshipInfo(response.data.data || response.data);
                 alert('Stage enregistré avec succès ! Il sera examiné par votre responsable.');
-                setActiveTab('accueil');
+                setActiveTab('overview');
             }
         } catch (err) {
             console.error('Erreur détaillée:', err);
@@ -255,8 +259,8 @@ function StudentDashboard() {
     };
 
     const menuItems = [
-        { id: 'accueil', icon: '🏠', label: 'Accueil' },
-        { id: 'ajouter', icon: '➕', label: 'Ajouter un stage' },
+        { id: 'overview', icon: '🏠', label: 'Vue d\'ensemble' },
+        { id: 'demande', icon: '➕', label: 'Nouvelle demande' },
         { id: 'documents', icon: '📄', label: 'Documents' },
         { id: 'notifications', icon: '🔔', label: 'Notifications' },
         { id: 'notes', icon: '📝', label: 'Notes' },
@@ -275,6 +279,85 @@ function StudentDashboard() {
             </div>
         );
     };
+
+    // Fonction pour calculer les jours restants
+    const calculateRemainingDays = useCallback(() => {
+        if (!internshipInfo.date_fin) return 0;
+        const today = new Date();
+        const endDate = new Date(internshipInfo.date_fin);
+        const remainingDays = differenceInDays(endDate, today);
+        return Math.max(0, remainingDays);
+    }, [internshipInfo.date_fin]);
+
+    // État pour les statistiques en temps réel
+    const [stats, setStats] = useState({
+        remainingDays: 0,
+        documentsSubmitted: 0,
+        totalDocuments: 4,
+        tasksInProgress: 0,
+        unreadMessages: 0
+    });
+
+    // Fonction pour mettre à jour les statistiques
+    const updateStats = useCallback(async () => {
+        try {
+            // Mettre à jour les jours restants
+            const remainingDays = calculateRemainingDays();
+
+            // Récupérer les statistiques des documents
+            const docsResponse = await axios.get(`${API_URL}/api/student/documents/stats`);
+            
+            // Récupérer les statistiques des tâches
+            const tasksResponse = await axios.get(`${API_URL}/api/student/tasks/stats`);
+            
+            // Récupérer les statistiques des messages
+            const messagesResponse = await axios.get(`${API_URL}/api/student/messages/unread`);
+
+            setStats({
+                remainingDays,
+                documentsSubmitted: docsResponse.data?.submitted || 0,
+                totalDocuments: docsResponse.data?.total || 4,
+                tasksInProgress: tasksResponse.data?.inProgress || 0,
+                unreadMessages: messagesResponse.data?.unread || 0
+            });
+        } catch (err) {
+            console.error('Erreur lors de la mise à jour des statistiques:', err);
+        }
+    }, [calculateRemainingDays]);
+
+    // Mettre à jour les statistiques périodiquement
+    useEffect(() => {
+        updateStats();
+        const interval = setInterval(updateStats, 60000); // Mise à jour toutes les minutes
+        return () => clearInterval(interval);
+    }, [updateStats]);
+
+    // Fonction pour formater les dates
+    const formatDate = (date) => {
+        if (!date) return '';
+        return format(new Date(date), 'dd MMMM yyyy', { locale: fr });
+    };
+
+    // Fonction pour mettre à jour le stage en temps réel
+    const updateInternshipInfo = useCallback(async () => {
+        try {
+            const response = await axios.get(`${API_URL}/api/student/stage/${userInfo.id}`);
+            if (response.data) {
+                setInternshipInfo(response.data);
+                setHasInternship(true);
+            }
+        } catch (err) {
+            console.error('Erreur lors de la mise à jour des informations du stage:', err);
+        }
+    }, [userInfo.id]);
+
+    // Mettre à jour les informations du stage périodiquement
+    useEffect(() => {
+        if (hasInternship) {
+            const interval = setInterval(updateInternshipInfo, 30000); // Mise à jour toutes les 30 secondes
+            return () => clearInterval(interval);
+        }
+    }, [hasInternship, updateInternshipInfo]);
 
     return (
         <div className="dashboard-container">
@@ -317,9 +400,9 @@ function StudentDashboard() {
                     {/* Main Content */}
                     <main className="main-content">
                         <div className="content-body">
-                            {activeTab === 'accueil' && (
+                            {activeTab === 'overview' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Tableau de bord</h2>
+                                    <h2>Vue d'ensemble</h2>
                                     {!hasInternship ? (
                                         <div className="no-internship-container">
                                             <div className="no-internship-message">
@@ -331,7 +414,7 @@ function StudentDashboard() {
                                                 </p>
                                                 <button
                                                     className="add-internship-button"
-                                                    onClick={() => setActiveTab('ajouter')}
+                                                    onClick={() => setActiveTab('demande')}
                                                 >
                                                     Ajouter un stage
                                                 </button>
@@ -339,52 +422,58 @@ function StudentDashboard() {
                                         </div>
                                     ) : (
                                         <>
-                                            <div className="internship-details">
-                                                <h3>Informations du stage</h3>
-                                                <div className="internship-info-grid">
+                                            <div className="stage-info">
+                                                <h3>Informations du Stage</h3>
+                                                <div className="info-grid">
                                                     <div className="info-card">
-                                                        <span className="info-label">Entreprise</span>
-                                                        <span className="info-value">{internshipInfo.entreprise}</span>
+                                                        <h3>Statut</h3>
+                                                        <span
+                                                            className="status-badge"
+                                                            style={{ backgroundColor: getStatusColor(internshipInfo.statut) }}
+                                                        >
+                                                            {getStatusText(internshipInfo.statut)}
+                                                        </span>
                                                     </div>
                                                     <div className="info-card">
-                                                        <span className="info-label">Date de début</span>
-                                                        <span className="info-value">{internshipInfo.date_debut}</span>
+                                                        <h3>Jours restants</h3>
+                                                        <span className="days-remaining">
+                                                            {calculateRemainingDays()} jours
+                                                        </span>
                                                     </div>
                                                     <div className="info-card">
-                                                        <span className="info-label">Date de fin</span>
-                                                        <span className="info-value">{internshipInfo.date_fin}</span>
+                                                        <h3>Documents</h3>
+                                                        <span className="documents-count">
+                                                            {stats.documentsSubmitted}/{stats.totalDocuments}
+                                                        </span>
                                                     </div>
                                                     <div className="info-card">
-                                                        <span className="info-label">Encadrant</span>
-                                                        <span className="info-value">{internshipInfo.superviseur_externe}</span>
+                                                        <h3>Tâches en cours</h3>
+                                                        <span className="tasks-count">
+                                                            {stats.tasksInProgress}
+                                                        </span>
                                                     </div>
-                                                </div>
-                                                <div className="description-card">
-                                                    <h4>Description du stage</h4>
-                                                    <p>{internshipInfo.description}</p>
                                                 </div>
                                             </div>
 
-                                            <div className="dashboard-stats-grid">
-                                                <div className="stat-card">
-                                                    <h3>Jours Restants</h3>
-                                                    <p className="stat-value">45</p>
-                                                    <p className="stat-label">Durée du stage</p>
-                                                </div>
-                                                <div className="stat-card">
-                                                    <h3>Documents</h3>
-                                                    <p className="stat-value">2/4</p>
-                                                    <p className="stat-label">Soumis</p>
-                                                </div>
-                                                <div className="stat-card">
-                                                    <h3>Tâches</h3>
-                                                    <p className="stat-value">8</p>
-                                                    <p className="stat-label">En cours</p>
-                                                </div>
-                                                <div className="stat-card">
-                                                    <h3>Messages</h3>
-                                                    <p className="stat-value">3</p>
-                                                    <p className="stat-label">Non lus</p>
+                                            <div className="stage-details">
+                                                <h3>Détails du Stage</h3>
+                                                <div className="details-grid">
+                                                    <div className="detail-item">
+                                                        <label>Entreprise</label>
+                                                        <span>{internshipInfo.entreprise}</span>
+                                                    </div>
+                                                    <div className="detail-item">
+                                                        <label>Date de début</label>
+                                                        <span>{formatDate(internshipInfo.date_debut)}</span>
+                                                    </div>
+                                                    <div className="detail-item">
+                                                        <label>Date de fin</label>
+                                                        <span>{formatDate(internshipInfo.date_fin)}</span>
+                                                    </div>
+                                                    <div className="detail-item">
+                                                        <label>Encadrant</label>
+                                                        <span>{internshipInfo.superviseur_externe}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </>
@@ -392,115 +481,10 @@ function StudentDashboard() {
                                 </div>
                             )}
 
-                            {activeTab === 'ajouter' && (
+                            {activeTab === 'demande' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Ajouter un stage</h2>
-                                    <form onSubmit={handleInternshipSubmit} className="internship-form">
-                                        <div className="form-group">
-                                            <label htmlFor="titre">Titre du stage</label>
-                                            <input
-                                                type="text"
-                                                id="titre"
-                                                value={internshipInfo.titre}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, titre: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label htmlFor="entreprise">Entreprise</label>
-                                            <input
-                                                type="text"
-                                                id="entreprise"
-                                                value={internshipInfo.entreprise}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, entreprise: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-section">
-                                            <h3>Contact de l'entreprise</h3>
-                                            <div className="form-row">
-                                                <div className="form-group">
-                                                    <label htmlFor="contact_nom">Nom du contact</label>
-                                                    <input
-                                                        type="text"
-                                                        id="contact_nom"
-                                                        value={internshipInfo.contact_nom}
-                                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, contact_nom: e.target.value })}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="form-group">
-                                                    <label htmlFor="contact_email">Email du contact</label>
-                                                    <input
-                                                        type="email"
-                                                        id="contact_email"
-                                                        value={internshipInfo.contact_email}
-                                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, contact_email: e.target.value })}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="form-group">
-                                                    <label htmlFor="contact_telephone">Téléphone du contact</label>
-                                                    <input
-                                                        type="tel"
-                                                        id="contact_telephone"
-                                                        value={internshipInfo.contact_telephone}
-                                                        onChange={(e) => setInternshipInfo({ ...internshipInfo, contact_telephone: e.target.value })}
-                                                        required
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label htmlFor="superviseur_externe">Superviseur en entreprise</label>
-                                            <input
-                                                type="text"
-                                                id="superviseur_externe"
-                                                value={internshipInfo.superviseur_externe}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, superviseur_externe: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label htmlFor="date_debut">Date de début</label>
-                                            <input
-                                                type="date"
-                                                id="date_debut"
-                                                value={internshipInfo.date_debut}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, date_debut: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label htmlFor="date_fin">Date de fin</label>
-                                            <input
-                                                type="date"
-                                                id="date_fin"
-                                                value={internshipInfo.date_fin}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, date_fin: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label htmlFor="description">Description du stage</label>
-                                            <textarea
-                                                id="description"
-                                                value={internshipInfo.description}
-                                                onChange={(e) => setInternshipInfo({ ...internshipInfo, description: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-
-                                        <button type="submit" className="submit-button">
-                                            Enregistrer
-                                        </button>
-                                    </form>
+                                    <h2>Nouvelle demande</h2>
+                                    <DemandeEncadrement />
                                 </div>
                             )}
 

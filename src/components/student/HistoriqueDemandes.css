@@ -1,0 +1,116 @@
+.historique-demandes {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.historique-demandes h2 {
+    color: #2c3e50;
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.loading {
+    text-align: center;
+    padding: 2rem;
+    color: #6b7280;
+    font-size: 1.1rem;
+}
+
+.error {
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 1rem;
+    border-radius: 5px;
+    text-align: center;
+    margin: 1rem 0;
+}
+
+.no-demandes {
+    text-align: center;
+    padding: 2rem;
+    background: #f8f9fa;
+    border-radius: 5px;
+    color: #6b7280;
+}
+
+.demandes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.demande-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.demande-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.demande-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    color: white;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.date {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.demande-content {
+    padding: 1.5rem;
+}
+
+.description {
+    color: #374151;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.professeur-info {
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7eb;
+    color: #4b5563;
+}
+
+.professeur-info strong {
+    color: #2c3e50;
+}
+
+@media (max-width: 768px) {
+    .historique-demandes {
+        margin: 1rem;
+        padding: 1rem;
+    }
+
+    .demande-header {
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-start;
+    }
+
+    .demande-content {
+        padding: 1rem;
+    }
+} 
