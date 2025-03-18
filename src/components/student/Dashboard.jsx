@@ -5,8 +5,11 @@ import { format, differenceInDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import DemandeEncadrement from './DemandeEncadrement';
 import HistoriqueDemandes from './HistoriqueDemandes';
+import { Card, Typography } from 'antd';
+import AddStageForm from '../AddStageForm';
 
 const API_URL = 'http://localhost:5001';
+const { Title } = Typography;
 
 function StudentDashboard() {
     const [activeTab, setActiveTab] = useState('overview');
@@ -556,8 +559,34 @@ function StudentDashboard() {
 
                             {activeTab === 'demande' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Nouvelle demande</h2>
-                                    <DemandeEncadrement />
+                                    <Title level={2} style={{ color: '#1890ff', textAlign: 'center', marginBottom: '30px' }}>
+                                        Nouvelle demande
+                                    </Title>
+                                    
+                                    <Card
+                                        title={
+                                            <Title level={3} style={{ color: '#1890ff', margin: 0, textAlign: 'center' }}>
+                                                Demande de Stage
+                                            </Title>
+                                        }
+                                        style={{
+                                            maxWidth: 800,
+                                            margin: '0 auto',
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '8px',
+                                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                                        }}
+                                        headStyle={{
+                                            backgroundColor: '#f0f2f5',
+                                            borderBottom: '1px solid #e8e8e8',
+                                            borderRadius: '8px 8px 0 0'
+                                        }}
+                                        bodyStyle={{
+                                            padding: '24px'
+                                        }}
+                                    >
+                                        <AddStageForm />
+                                    </Card>
                                 </div>
                             )}
 
