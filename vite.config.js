@@ -19,7 +19,8 @@ export default defineConfig({
       css: {
         additionalData: `@import "react-toastify/dist/ReactToastify.css";`
       }
-    }
+    },
+    postcss: './postcss.config.js',
   },
   esbuild: {
     loader: 'jsx',

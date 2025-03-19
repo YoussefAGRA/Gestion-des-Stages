@@ -40,3 +40,111 @@ main {
   padding: 2rem;
   text-align: center;
 }
+
+/* Styles pour le formulaire de stage */
+.stage-form-card {
+    background: #ffffff;
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.stage-form-card:hover {
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important;
+}
+
+.stage-form-card .ant-card-head {
+    background: #f8f9fa;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 16px 24px;
+    border-radius: 8px 8px 0 0;
+}
+
+.stage-form-card .ant-card-body {
+    padding: 24px;
+}
+
+.stage-form-card .ant-form-item-label > label {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.stage-form-card .ant-input,
+.stage-form-card .ant-select-selector,
+.stage-form-card .ant-picker {
+    border-radius: 6px;
+    border: 1px solid #d9d9d9;
+    transition: all 0.3s ease;
+}
+
+.stage-form-card .ant-input:hover,
+.stage-form-card .ant-select-selector:hover,
+.stage-form-card .ant-picker:hover {
+    border-color: #40a9ff;
+}
+
+.stage-form-card .ant-input:focus,
+.stage-form-card .ant-select-selector:focus,
+.stage-form-card .ant-picker:focus {
+    border-color: #40a9ff;
+    box-shadow: 0 0 0 2px rgba(24,144,255,0.2);
+}
+
+.stage-form-card .ant-divider {
+    margin: 24px 0;
+    color: #2c3e50;
+    font-weight: 500;
+}
+
+.stage-form-card .ant-btn-primary {
+    background: #1890ff;
+    border: none;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.stage-form-card .ant-btn-primary:hover {
+    background: #40a9ff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(24,144,255,0.3);
+}
+
+.stage-form-card .ant-btn-primary:active {
+    transform: translateY(0);
+}
+
+.stage-form-card .ant-select-selector {
+    height: 40px !important;
+}
+
+.stage-form-card .ant-select-selection-item {
+    line-height: 38px !important;
+}
+
+.stage-form-card .ant-picker {
+    width: 100%;
+}
+
+.stage-form-card .ant-picker-input > input {
+    height: 38px;
+}
+
+.stage-form-card .ant-input-textarea textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+/* Animation pour le chargement */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.stage-form-card {
+    animation: fadeIn 0.5s ease-out;
+}

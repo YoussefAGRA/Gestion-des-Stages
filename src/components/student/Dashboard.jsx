@@ -3,10 +3,9 @@ import './Dashboard.css';
 import axios from 'axios';
 import { format, differenceInDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import DemandeEncadrement from './DemandeEncadrement';
 import HistoriqueDemandes from './HistoriqueDemandes';
 import { Card, Typography } from 'antd';
-import AddStageForm from '../AddStageForm';
+import AddStageForm from './AddStageForm';
 
 const API_URL = 'http://localhost:5001';
 const { Title } = Typography;
