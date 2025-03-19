@@ -411,4 +411,198 @@
         padding: 8px 10px;
         font-size: 0.9rem;
     }
+}
+
+/* Styles pour le composant DemandesStages */
+.demandes-stages-container {
+    padding: 20px;
+    width: 100%;
+}
+
+.section-title {
+    color: var(--text-primary);
+    margin-bottom: 30px;
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.demandes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.demande-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.demande-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+}
+
+.demande-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--glass-border);
+    margin-bottom: 15px;
+}
+
+.demande-title {
+    color: var(--text-primary) !important;
+    margin: 0 !important;
+    font-size: 1.5rem !important;
+}
+
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: white;
+}
+
+.status-badge.en_attente {
+    background-color: var(--warning);
+}
+
+.status-badge.en_attente_professeur {
+    background-color: var(--accent-primary);
+}
+
+.status-badge.acceptee {
+    background-color: var(--success);
+}
+
+.status-badge.refusee {
+    background-color: var(--danger);
+}
+
+.demande-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.info-section {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.info-label {
+    color: var(--text-tertiary);
+    font-size: 0.85rem;
+}
+
+.info-value {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.demande-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 15px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.professeur-select {
+    width: 70%;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid var(--glass-border) !important;
+}
+
+.send-button {
+    background: var(--accent-gradient) !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 8px 16px !important;
+    font-weight: 600 !important;
+    transition: all 0.3s ease !important;
+    box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3) !important;
+}
+
+.send-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 102, 204, 0.5) !important;
+}
+
+.send-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Fix pour les composants Ant Design dans le thème sombre */
+.ant-select-dropdown {
+    background-color: var(--bg-tertiary) !important;
+    border: 1px solid var(--glass-border) !important;
+}
+
+.ant-select-item {
+    color: var(--text-primary) !important;
+}
+
+.ant-select-item-option-selected,
+.ant-select-item-option-active {
+    background-color: var(--accent-primary) !important;
+}
+
+.ant-select-selection-placeholder {
+    color: var(--text-tertiary) !important;
+}
+
+.ant-select-selector {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+}
+
+.ant-select-arrow {
+    color: var(--text-tertiary) !important;
+}
+
+.ant-empty {
+    color: var(--text-tertiary) !important;
+}
+
+.ant-empty-description {
+    color: var(--text-tertiary) !important;
+}
+
+/* Responsive pour mobile */
+@media (max-width: 768px) {
+    .info-section {
+        grid-template-columns: 1fr;
+    }
+    
+    .demande-actions {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .professeur-select {
+        width: 100%;
+    }
+    
+    .send-button {
+        width: 100%;
+    }
 } 

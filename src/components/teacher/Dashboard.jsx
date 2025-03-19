@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import axios from 'axios';
+import { Table, Button, message, Modal, Card, Typography, Badge } from 'antd';
 
+const { Title, Text } = Typography;
 const API_URL = 'http://localhost:5001';
 
 function ProfesseurDashboard() {
@@ -16,6 +18,11 @@ function ProfesseurDashboard() {
     departement: '',
     profileImage: null
   });
+
+  // État pour les demandes de stages
+  const [demandes, setDemandes] = useState([]);
+  const [selectedDemande, setSelectedDemande] = useState(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
 
   // État pour les stages en attente de validation
   const [stagesEnAttente, setStagesEnAttente] = useState([]);
@@ -34,6 +41,7 @@ function ProfesseurDashboard() {
 
   const menuItems = [
     { id: 'accueil', icon: '🏠', label: 'Accueil' },
+    { id: 'demandes-stages', icon: '📋', label: 'Demandes de Stage' },
     { id: 'validation', icon: '✅', label: 'Validation des stages' },
     { id: 'notation', icon: '📊', label: 'Notation PFE' },
     { id: 'rapports', icon: '📝', label: 'Rapports' },
@@ -45,7 +53,43 @@ function ProfesseurDashboard() {
     const token = localStorage.getItem('token');
     if (token) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      // Configurez un intercepteur pour déboguer les réponses
+      axios.interceptors.response.use(
+        response => response,
+        error => {
+          console.error('Erreur Axios:', error);
+          if (error.response) {
+            console.error('Statut:', error.response.status);
+            console.error('Données:', error.response.data);
+            console.error('Headers:', error.response.headers);
+          } else if (error.request) {
+            console.error('Requête sans réponse:', error.request);
+          } else {
+            console.error('Erreur:', error.message);
+          }
+          return Promise.reject(error);
+        }
+      );
     }
+    
+    // Charger les données initiales
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        await Promise.all([
+          fetchProfileData(),
+          fetchDemandes()
+        ]);
+      } catch (error) {
+        console.error("Erreur lors du chargement des données:", error);
+        setError("Une erreur est survenue lors du chargement des données.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
   }, []);
 
   const ProfileImage = () => {
@@ -219,46 +263,188 @@ function ProfesseurDashboard() {
     }
   };
 
-  return (
-    <div className="dashboard-container">
-      {loading ? (
-        <div className="loading-state">
-          <div className="spinner"></div>
-          <p>Chargement en cours...</p>
-        </div>
-      ) : error ? (
-        <div className="error-state">
-          <p>{error}</p>
-          <button onClick={() => window.location.reload()}>Réessayer</button>
-        </div>
-      ) : (
-        <>
-          <aside className="sidebar">
-            <div className="user-profile">
-              <div className="profile-image">
-                <ProfileImage />
-              </div>
-              <h2>Pr. {userInfo.prenom || 'Enseignant'}</h2>
-              <p className="user-role">{userInfo.departement}</p>
-            </div>
-            <nav className="sidebar-nav">
-              {menuItems.map(item => (
-                <button
-                  key={item.id}
-                  className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(item.id)}
-                >
-                  <span className="nav-icon">{item.icon}</span>
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-          </aside>
+  // Fonctions pour la gestion des demandes de stages
+  const fetchDemandes = async () => {
+    try {
+      const userId = JSON.parse(localStorage.getItem('user'))?.id;
+      
+      if (!userId) {
+        console.error('ID utilisateur non trouvé dans le localStorage');
+        message.error('Erreur d\'authentification');
+        return [];
+      }
+      
+      console.log('Récupération des demandes pour l\'enseignant:', userId);
+      
+      // La route API correcte pour récupérer les demandes de stage 
+      const response = await axios.get(`${API_URL}/api/enseignant/stages/en-attente`);
+      console.log("Demandes reçues:", response.data);
+      
+      // Si les données reçues sont vides ou null, afficher un message
+      if (!response.data || response.data.length === 0) {
+        console.log('Aucune demande trouvée pour cet enseignant');
+      }
+      
+      setDemandes(response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Erreur lors de la récupération des demandes:', error);
+      
+      // Message d'erreur plus spécifique
+      if (error.response) {
+        // Le serveur a répondu avec un statut d'erreur
+        console.error('Statut de la réponse:', error.response.status);
+        console.error('Détails de la réponse:', error.response.data);
+        message.error(`Erreur ${error.response.status}: ${error.response.data.message || 'Erreur du serveur'}`);
+      } else if (error.request) {
+        // La requête a été envoyée mais pas de réponse
+        console.error('Requête sans réponse:', error.request);
+        message.error('Le serveur ne répond pas. Vérifiez votre connexion internet ou contactez l\'administrateur.');
+      } else {
+        // Erreur dans la configuration de la requête
+        console.error('Erreur de requête:', error.message);
+        message.error('Erreur lors de la récupération des demandes: ' + error.message);
+      }
+      
+      return [];
+    }
+  };
 
-          <main className="main-content">
-            <div className="content-body">
-              {activeTab === 'accueil' && (
-                <div className="dashboard-section fade-in">
+  const handleDecision = async (decision) => {
+    try {
+      console.log(`Prise de décision '${decision}' pour la demande:`, selectedDemande.id);
+      
+      setLoading(true);
+      
+      // Utilisation de l'endpoint correct pour la validation des stages
+      const response = await axios.post(`${API_URL}/api/enseignant/stages/${selectedDemande.id}/validation`, {
+        statut: decision === 'accepter' ? 'valide' : 'refuse',
+        commentaire: ''
+      });
+      
+      console.log('Réponse de la décision:', response.data);
+      
+      message.success(`Demande ${decision === 'accepter' ? 'acceptée' : 'refusée'} avec succès`);
+      setIsModalVisible(false);
+      
+      // Rafraîchir les données après la prise de décision
+      await fetchDemandes();
+    } catch (error) {
+      console.error('Erreur lors de la prise de décision:', error);
+      
+      // Message d'erreur plus spécifique
+      if (error.response) {
+        // Le serveur a répondu avec un statut d'erreur
+        console.error('Statut de la réponse:', error.response.status);
+        console.error('Détails de la réponse:', error.response.data);
+        message.error(`Erreur ${error.response.status}: ${error.response.data.message || 'Erreur du serveur'}`);
+      } else if (error.request) {
+        // La requête a été envoyée mais pas de réponse
+        console.error('Requête sans réponse:', error.request);
+        message.error('Le serveur ne répond pas. Vérifiez votre connexion internet ou contactez l\'administrateur.');
+      } else {
+        // Erreur dans la configuration de la requête
+        console.error('Erreur de requête:', error.message);
+        message.error('Erreur lors de la prise de décision: ' + error.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemandeDetails = (record) => {
+    console.log('Détails de la demande sélectionnée:', record);
+    setSelectedDemande(record);
+    setIsModalVisible(true);
+  };
+
+  // Fonction utilitaire pour obtenir le statut approprié pour les badges
+  const getStatusBadgeProps = (statut) => {
+    let status = 'default';
+    let text = statut || 'Inconnu';
+    
+    switch(statut) {
+      case 'acceptée':
+        status = 'success';
+        text = 'Acceptée';
+        break;
+      case 'refusée':
+        status = 'error';
+        text = 'Refusée';
+        break;
+      case 'assignée':
+        status = 'processing';
+        text = 'En attente';
+        break;
+      case 'en_attente_enseignant':
+        status = 'processing';
+        text = 'En attente';
+        break;
+      default:
+        // Conserver les valeurs par défaut
+        break;
+    }
+    
+    return { status, text };
+  };
+
+  const demandesColumns = [
+    {
+      title: 'Étudiant',
+      key: 'etudiant',
+      render: (_, record) => `${record.nom} ${record.prenom}`
+    },
+    {
+      title: 'Titre',
+      dataIndex: 'titre',
+      key: 'titre',
+    },
+    {
+      title: 'Entreprise',
+      dataIndex: 'entreprise',
+      key: 'entreprise',
+    },
+    {
+      title: 'Date de début',
+      dataIndex: 'date_debut',
+      key: 'date_debut',
+      render: (text) => new Date(text).toLocaleDateString()
+    },
+    {
+      title: 'Date de fin',
+      dataIndex: 'date_fin',
+      key: 'date_fin',
+      render: (text) => new Date(text).toLocaleDateString()
+    },
+    {
+      title: 'Statut',
+      dataIndex: 'statut',
+      key: 'statut',
+      render: (statut) => {
+        const { status, text } = getStatusBadgeProps(statut);
+        return <Badge status={status} text={text} />;
+      }
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (_, record) => (
+        <Button 
+          type="primary"
+          onClick={() => handleDemandeDetails(record)}
+          disabled={record.statut !== 'assignée'}
+        >
+          {record.statut === 'assignée' ? 'Prendre une décision' : 'Voir les détails'}
+        </Button>
+      ),
+    },
+  ];
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'accueil':
+        return (
+          <div className="dashboard-content">
                   <h2>Tableau de bord</h2>
                   <div className="dashboard-stats-grid">
                     <div className="stat-card">
@@ -278,10 +464,10 @@ function ProfesseurDashboard() {
                     </div>
                   </div>
                 </div>
-              )}
-
-              {activeTab === 'validation' && (
-                <div className="dashboard-section fade-in">
+        );
+      case 'validation':
+        return (
+          <div className="dashboard-content">
                   <div className="section-header">
                     <h2>Validation des stages</h2>
                   </div>
@@ -321,10 +507,10 @@ function ProfesseurDashboard() {
                     </div>
                   )}
                 </div>
-              )}
-
-              {activeTab === 'notation' && (
-                <div className="dashboard-section fade-in">
+        );
+      case 'notation':
+        return (
+          <div className="dashboard-content">
                   <div className="section-header">
                     <h2>Notation des PFE</h2>
                   </div>
@@ -376,10 +562,10 @@ function ProfesseurDashboard() {
                     </div>
                   )}
                 </div>
-              )}
-
-              {activeTab === 'rapports' && (
-                <div className="dashboard-section fade-in">
+        );
+      case 'rapports':
+        return (
+          <div className="dashboard-content">
                   <div className="section-header">
                     <h2>Rapports à évaluer</h2>
                   </div>
@@ -409,10 +595,10 @@ function ProfesseurDashboard() {
                     </div>
                   )}
                 </div>
-              )}
-
-              {activeTab === 'parametres' && (
-                <div className="dashboard-section fade-in">
+        );
+      case 'parametres':
+        return (
+          <div className="dashboard-content">
                   <h2>Paramètres</h2>
                   <div className="settings-container">
                     <div className="settings-section">
@@ -490,7 +676,158 @@ function ProfesseurDashboard() {
                     </div>
                   </div>
                 </div>
-              )}
+        );
+      case 'demandes-stages':
+        return (
+          <div className="dashboard-content">
+            <div className="section-header">
+              <Title level={2}>Demandes de Stage</Title>
+              <Button 
+                type="primary" 
+                icon={<span>🔄</span>}
+                onClick={fetchDemandes}
+                loading={loading}
+              >
+                Rafraîchir
+              </Button>
+            </div>
+
+            {demandes.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">📋</div>
+                <Title level={4}>Aucune demande de stage</Title>
+                <Text>Il n'y a pas de demandes de stage assignées pour le moment.</Text>
+              </div>
+            ) : (
+              <>
+                <Table 
+                  columns={demandesColumns} 
+                  dataSource={demandes}
+                  loading={loading}
+                  rowKey="id"
+                  pagination={{
+                    pageSize: 10,
+                    showSizeChanger: true,
+                    showTotal: (total) => `Total ${total} demandes`,
+                    position: ['bottomCenter']
+                  }}
+                />
+
+                <Modal
+                  title="Détails de la demande"
+                  open={isModalVisible}
+                  onCancel={() => setIsModalVisible(false)}
+                  width={600}
+                  footer={
+                    selectedDemande && selectedDemande.statut === 'assignée' ? [
+                      <Button key="refuser" danger onClick={() => handleDecision('refuser')}>
+                        Refuser
+                      </Button>,
+                      <Button key="accepter" type="primary" onClick={() => handleDecision('accepter')}>
+                        Accepter
+                      </Button>
+                    ] : null
+                  }
+                >
+                  {selectedDemande && (
+                    <Card>
+                      <div className="demande-details">
+                        <div className="detail-section">
+                          <Title level={4}>Informations de l'étudiant</Title>
+                          <p><Text strong>Nom :</Text> {selectedDemande.nom} {selectedDemande.prenom}</p>
+                          <p><Text strong>Email :</Text> {selectedDemande.email}</p>
+                          <p><Text strong>Niveau :</Text> {selectedDemande.niveau || 'Non spécifié'}</p>
+                        </div>
+
+                        <div className="detail-section">
+                          <Title level={4}>Informations du stage</Title>
+                          <p><Text strong>Titre :</Text> {selectedDemande.titre}</p>
+                          <p><Text strong>Entreprise :</Text> {selectedDemande.entreprise}</p>
+                          <p><Text strong>Date de début :</Text> {selectedDemande.date_debut}</p>
+                          <p><Text strong>Date de fin :</Text> {selectedDemande.date_fin}</p>
+                          <p><Text strong>Superviseur externe :</Text> {selectedDemande.superviseur_externe}</p>
+                        </div>
+
+                        <div className="detail-section">
+                          <Title level={4}>Description du stage</Title>
+                          <p>{selectedDemande.description}</p>
+                        </div>
+
+                        <div className="detail-section">
+                          <Title level={4}>Contact de l'entreprise</Title>
+                          <p><Text strong>Nom :</Text> {selectedDemande.contact_nom}</p>
+                          <p><Text strong>Email :</Text> {selectedDemande.contact_email}</p>
+                          <p><Text strong>Téléphone :</Text> {selectedDemande.contact_telephone}</p>
+                        </div>
+                        
+                        <div className="detail-section">
+                          <Title level={4}>Statut</Title>
+                          <p>
+                            <Badge 
+                              status={getStatusBadgeProps(selectedDemande.statut).status}
+                              text={getStatusBadgeProps(selectedDemande.statut).text}
+                            />
+                          </p>
+                        </div>
+                      </div>
+                    </Card>
+                  )}
+                </Modal>
+              </>
+            )}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Pour l'onglet Demandes de Stage
+  useEffect(() => {
+    if (activeTab === 'demandes-stages') {
+      fetchDemandes();
+    }
+  }, [activeTab]);
+
+  return (
+    <div className="dashboard-container">
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+          <p>Chargement en cours...</p>
+        </div>
+      ) : error ? (
+        <div className="error-state">
+          <p>{error}</p>
+          <button onClick={() => window.location.reload()}>Réessayer</button>
+        </div>
+      ) : (
+        <>
+          <aside className="sidebar">
+            <div className="user-profile">
+              <div className="profile-image">
+                <ProfileImage />
+              </div>
+              <h2>Pr. {userInfo.prenom || 'Enseignant'}</h2>
+              <p className="user-role">{userInfo.departement}</p>
+            </div>
+            <nav className="sidebar-nav">
+              {menuItems.map(item => (
+                <button
+                  key={item.id}
+                  className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(item.id)}
+                >
+                  <span className="nav-icon">{item.icon}</span>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          <main className="main-content">
+            <div className="content-body">
+              {renderContent()}
             </div>
           </main>
         </>

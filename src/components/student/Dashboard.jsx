@@ -31,8 +31,6 @@ function StudentDashboard() {
         nom: '',
         prenom: '',
         email: '',
-        telephone: '',
-        profileImage: null
     });
 
     const [passwords, setPasswords] = useState({
@@ -45,53 +43,23 @@ function StudentDashboard() {
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                setLoading(true);
                 setError(null);
+                setLoading(true);
 
-                // Récupérer les données de l'utilisateur du localStorage
+                // Récupérer les informations de l'utilisateur depuis le localStorage
                 const userData = JSON.parse(localStorage.getItem('user'));
-                if (!userData) {
-                    throw new Error('Aucune donnée utilisateur trouvée');
-                }
-
-                // Mettre à jour les informations de base
-                setUserInfo(prev => ({
-                    ...prev,
-                    nom: userData.last_name || '',
-                    prenom: userData.first_name || '',
-                    email: userData.email || ''
-                }));
-
-                // Récupérer les informations supplémentaires depuis le backend
-                try {
-                    const response = await axios.get(`${API_URL}/api/student/profile/${userData.id}`);
-                    if (response.data.success) {
-                        setUserInfo(prev => ({
-                            ...prev,
-                            telephone: response.data.user.telephone || ''
-                        }));
-                    }
-                } catch (err) {
-                    console.warn('Erreur lors de la récupération des informations supplémentaires:', err);
-                    // Ne pas bloquer le chargement si les informations supplémentaires échouent
-                }
-
-                // Récupérer les informations du stage
-                try {
-                    const stageResponse = await axios.get(`${API_URL}/api/student/internship`);
-                    if (stageResponse.data) {
-                        setInternshipInfo(stageResponse.data);
-                        setHasInternship(true);
-                    }
-                } catch (err) {
-                    console.warn('Erreur lors de la récupération du stage:', err);
-                    setHasInternship(false);
+                if (userData) {
+                    setUserInfo({
+                        nom: userData.last_name || '',
+                        prenom: userData.first_name || '',
+                        email: userData.email || '',
+                    });
                 }
 
                 setLoading(false);
-            } catch (error) {
-                console.error('Erreur lors du chargement des données:', error);
-                setError(error.message || 'Erreur lors du chargement des données');
+            } catch (err) {
+                console.error('Erreur lors de la récupération des données utilisateur:', err);
+                setError('Erreur lors du chargement des données');
                 setLoading(false);
             }
         };
@@ -236,13 +204,8 @@ function StudentDashboard() {
 
     const handleUserInfoSubmit = async (e) => {
         e.preventDefault();
+        
         try {
-            // Validation des champs
-            if (!userInfo.nom || !userInfo.prenom || !userInfo.email || !userInfo.telephone) {
-                alert('Veuillez remplir tous les champs');
-                return;
-            }
-
             // Validation du format de l'email
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(userInfo.email)) {
@@ -250,19 +213,28 @@ function StudentDashboard() {
                 return;
             }
 
-            // Validation du numéro de téléphone (format marocain)
-            const phoneRegex = /^(?:(?:\+|00)212|0)[5-7]\d{8}$/;
-            if (!phoneRegex.test(userInfo.telephone)) {
-                alert('Veuillez entrer un numéro de téléphone valide (format marocain)');
+            // Récupérer le token et le définir dans l'en-tête
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Vous n\'êtes pas connecté. Veuillez vous reconnecter.');
                 return;
             }
+            
+            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
+            console.log('Données à envoyer:', {
+                nom: userInfo.nom,
+                prenom: userInfo.prenom,
+                email: userInfo.email
+            });
+            
             const response = await axios.put(`${API_URL}/api/student/profile`, {
                 nom: userInfo.nom,
                 prenom: userInfo.prenom,
-                email: userInfo.email,
-                telephone: userInfo.telephone
+                email: userInfo.email
             });
+
+            console.log('Réponse reçue:', response.data);
 
             if (response.data.success) {
                 // Mettre à jour le localStorage avec les nouvelles informations
@@ -280,8 +252,7 @@ function StudentDashboard() {
                     ...prev,
                     nom: response.data.user.last_name,
                     prenom: response.data.user.first_name,
-                    email: response.data.user.email,
-                    telephone: response.data.user.telephone
+                    email: response.data.user.email
                 }));
                 
                 alert('Profil mis à jour avec succès');
@@ -751,27 +722,15 @@ function StudentDashboard() {
                                                         />
                                                     </div>
                                                 </div>
-                                                <div className="form-row">
-                                                    <div className="form-group">
-                                                        <label htmlFor="email">Email</label>
-                                                        <input
-                                                            type="email"
-                                                            id="email"
-                                                            value={userInfo.email}
-                                                            onChange={(e) => setUserInfo(prev => ({ ...prev, email: e.target.value }))}
-                                                            required
-                                                        />
-                                                    </div>
-                                                    <div className="form-group">
-                                                        <label htmlFor="telephone">Téléphone</label>
-                                                        <input
-                                                            type="tel"
-                                                            id="telephone"
-                                                            value={userInfo.telephone}
-                                                            onChange={(e) => setUserInfo(prev => ({ ...prev, telephone: e.target.value }))}
-                                                            required
-                                                        />
-                                                    </div>
+                                                <div className="form-group">
+                                                    <label htmlFor="email">Email</label>
+                                                    <input
+                                                        type="email"
+                                                        id="email"
+                                                        value={userInfo.email}
+                                                        onChange={(e) => setUserInfo(prev => ({ ...prev, email: e.target.value }))}
+                                                        required
+                                                    />
                                                 </div>
                                                 <button type="submit" className="submit-button">
                                                     Enregistrer les modifications
