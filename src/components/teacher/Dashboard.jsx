@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import axios from 'axios';
-import { Table, Button, message, Modal, Card, Typography, Badge } from 'antd';
+import { Table, Button, message, Modal, Card, Typography, Tag, Space } from 'antd';
 
 const { Title, Text } = Typography;
 const API_URL = 'http://localhost:5001';
@@ -77,10 +77,8 @@ function ProfesseurDashboard() {
     const fetchData = async () => {
       try {
         setLoading(true);
-        await Promise.all([
-          fetchProfileData(),
-          fetchDemandes()
-        ]);
+        await fetchProfileData();
+        await fetchDemandes();
       } catch (error) {
         console.error("Erreur lors du chargement des données:", error);
         setError("Une erreur est survenue lors du chargement des données.");
@@ -91,6 +89,29 @@ function ProfesseurDashboard() {
     
     fetchData();
   }, []);
+
+  // Fonction pour récupérer les données du profil enseignant
+  const fetchProfileData = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/enseignant/profile`);
+      const profileData = response.data;
+      
+      if (profileData.success) {
+        setUserInfo({
+          nom: profileData.last_name || '',
+          prenom: profileData.first_name || '',
+          email: profileData.email || '',
+          departement: profileData.departement || 'Département',
+          profileImage: null
+        });
+      } else {
+        throw new Error('Erreur lors de la récupération des données du profil');
+      }
+    } catch (error) {
+      console.error('Erreur lors de la récupération du profil:', error);
+      message.error('Erreur lors de la récupération des données du profil');
+    }
+  };
 
   const ProfileImage = () => {
     if (userInfo.profileImage) {
@@ -109,18 +130,6 @@ function ProfesseurDashboard() {
         setLoading(true);
         setError(null);
         
-        // Récupérer les informations du professeur depuis le localStorage
-        const userData = JSON.parse(localStorage.getItem('user'));
-        if (userData) {
-          setUserInfo({
-            nom: userData.lastName || '',
-            prenom: userData.firstName || '',
-            email: userData.email || '',
-            departement: 'Département',
-            profileImage: null
-          });
-        }
-
         try {
           // Récupérer les stages en attente
           const stagesResponse = await axios.get(`${API_URL}/api/teacher/pending-stages`);
@@ -228,12 +237,12 @@ function ProfesseurDashboard() {
       alert('Profil mis à jour avec succès');
       
       // Rafraîchir les données utilisateur
-      const userData = JSON.parse(localStorage.getItem('user'));
+      const userData = await fetchProfileData();
       if (userData) {
         setUserInfo(prev => ({
           ...prev,
-          nom: userData.lastName,
-          prenom: userData.firstName,
+          nom: userData.last_name,
+          prenom: userData.first_name,
           email: userData.email
         }));
       }
@@ -263,182 +272,178 @@ function ProfesseurDashboard() {
     }
   };
 
-  // Fonctions pour la gestion des demandes de stages
+  // Fonction pour récupérer les demandes de stage
   const fetchDemandes = async () => {
     try {
-      const userId = JSON.parse(localStorage.getItem('user'))?.id;
-      
-      if (!userId) {
-        console.error('ID utilisateur non trouvé dans le localStorage');
-        message.error('Erreur d\'authentification');
-        return [];
-      }
-      
-      console.log('Récupération des demandes pour l\'enseignant:', userId);
-      
-      // La route API correcte pour récupérer les demandes de stage 
-      const response = await axios.get(`${API_URL}/api/enseignant/stages/en-attente`);
-      console.log("Demandes reçues:", response.data);
-      
-      // Si les données reçues sont vides ou null, afficher un message
-      if (!response.data || response.data.length === 0) {
-        console.log('Aucune demande trouvée pour cet enseignant');
-      }
-      
+      const response = await axios.get(`${API_URL}/api/enseignant/demandes-stages`);
       setDemandes(response.data);
-      return response.data;
     } catch (error) {
       console.error('Erreur lors de la récupération des demandes:', error);
-      
-      // Message d'erreur plus spécifique
-      if (error.response) {
-        // Le serveur a répondu avec un statut d'erreur
-        console.error('Statut de la réponse:', error.response.status);
-        console.error('Détails de la réponse:', error.response.data);
-        message.error(`Erreur ${error.response.status}: ${error.response.data.message || 'Erreur du serveur'}`);
-      } else if (error.request) {
-        // La requête a été envoyée mais pas de réponse
-        console.error('Requête sans réponse:', error.request);
-        message.error('Le serveur ne répond pas. Vérifiez votre connexion internet ou contactez l\'administrateur.');
-      } else {
-        // Erreur dans la configuration de la requête
-        console.error('Erreur de requête:', error.message);
-        message.error('Erreur lors de la récupération des demandes: ' + error.message);
-      }
-      
-      return [];
+      message.error('Erreur lors de la récupération des demandes de stage');
     }
   };
 
-  const handleDecision = async (decision) => {
+  // Fonction pour prendre une décision sur une demande
+  const handleDecision = async (demandeId, decision) => {
     try {
-      console.log(`Prise de décision '${decision}' pour la demande:`, selectedDemande.id);
-      
-      setLoading(true);
-      
-      // Utilisation de l'endpoint correct pour la validation des stages
-      const response = await axios.post(`${API_URL}/api/enseignant/stages/${selectedDemande.id}/validation`, {
-        statut: decision === 'accepter' ? 'valide' : 'refuse',
-        commentaire: ''
+      await axios.post(`${API_URL}/api/enseignant/decision-stage`, {
+        demandeId,
+        decision
       });
-      
-      console.log('Réponse de la décision:', response.data);
       
       message.success(`Demande ${decision === 'accepter' ? 'acceptée' : 'refusée'} avec succès`);
       setIsModalVisible(false);
-      
-      // Rafraîchir les données après la prise de décision
-      await fetchDemandes();
+      fetchDemandes(); // Rafraîchir la liste des demandes
     } catch (error) {
       console.error('Erreur lors de la prise de décision:', error);
-      
-      // Message d'erreur plus spécifique
-      if (error.response) {
-        // Le serveur a répondu avec un statut d'erreur
-        console.error('Statut de la réponse:', error.response.status);
-        console.error('Détails de la réponse:', error.response.data);
-        message.error(`Erreur ${error.response.status}: ${error.response.data.message || 'Erreur du serveur'}`);
-      } else if (error.request) {
-        // La requête a été envoyée mais pas de réponse
-        console.error('Requête sans réponse:', error.request);
-        message.error('Le serveur ne répond pas. Vérifiez votre connexion internet ou contactez l\'administrateur.');
-      } else {
-        // Erreur dans la configuration de la requête
-        console.error('Erreur de requête:', error.message);
-        message.error('Erreur lors de la prise de décision: ' + error.message);
-      }
-    } finally {
-      setLoading(false);
+      message.error('Erreur lors de la prise de décision sur la demande');
     }
   };
 
-  const handleDemandeDetails = (record) => {
-    console.log('Détails de la demande sélectionnée:', record);
-    setSelectedDemande(record);
-    setIsModalVisible(true);
-  };
-
-  // Fonction utilitaire pour obtenir le statut approprié pour les badges
-  const getStatusBadgeProps = (statut) => {
-    let status = 'default';
-    let text = statut || 'Inconnu';
-    
-    switch(statut) {
-      case 'acceptée':
-        status = 'success';
-        text = 'Acceptée';
-        break;
-      case 'refusée':
-        status = 'error';
-        text = 'Refusée';
-        break;
-      case 'assignée':
-        status = 'processing';
-        text = 'En attente';
-        break;
-      case 'en_attente_enseignant':
-        status = 'processing';
-        text = 'En attente';
-        break;
-      default:
-        // Conserver les valeurs par défaut
-        break;
-    }
-    
-    return { status, text };
-  };
-
+  // Configuration des colonnes pour la table des demandes
   const demandesColumns = [
     {
       title: 'Étudiant',
+      dataIndex: 'etudiant_nom',
       key: 'etudiant',
-      render: (_, record) => `${record.nom} ${record.prenom}`
-    },
-    {
-      title: 'Titre',
-      dataIndex: 'titre',
-      key: 'titre',
+      render: (_, record) => `${record.etudiant_prenom} ${record.etudiant_nom}`
     },
     {
       title: 'Entreprise',
       dataIndex: 'entreprise',
-      key: 'entreprise',
+      key: 'entreprise'
+    },
+    {
+      title: 'Titre du stage',
+      dataIndex: 'titre',
+      key: 'titre'
     },
     {
       title: 'Date de début',
       dataIndex: 'date_debut',
       key: 'date_debut',
-      render: (text) => new Date(text).toLocaleDateString()
-    },
-    {
-      title: 'Date de fin',
-      dataIndex: 'date_fin',
-      key: 'date_fin',
-      render: (text) => new Date(text).toLocaleDateString()
+      render: (date) => new Date(date).toLocaleDateString()
     },
     {
       title: 'Statut',
       dataIndex: 'statut',
       key: 'statut',
-      render: (statut) => {
-        const { status, text } = getStatusBadgeProps(statut);
-        return <Badge status={status} text={text} />;
-      }
+      render: (statut) => (
+        <Tag color={
+          statut === 'en_attente' ? 'gold' :
+          statut === 'acceptée' ? 'green' :
+          statut === 'refusée' ? 'red' : 'blue'
+        }>
+          {statut.replace('_', ' ').toUpperCase()}
+        </Tag>
+      )
     },
     {
       title: 'Actions',
       key: 'actions',
       render: (_, record) => (
-        <Button 
-          type="primary"
-          onClick={() => handleDemandeDetails(record)}
-          disabled={record.statut !== 'assignée'}
-        >
-          {record.statut === 'assignée' ? 'Prendre une décision' : 'Voir les détails'}
-        </Button>
-      ),
-    },
+        <Space>
+          <Button type="primary" onClick={() => showDemandeDetails(record)}>
+            Voir détails
+          </Button>
+          {record.statut === 'en_attente' && (
+            <>
+              <Button type="primary" onClick={() => handleDecision(record.id, 'accepter')} style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}>
+                Accepter
+              </Button>
+              <Button danger onClick={() => handleDecision(record.id, 'refuser')}>
+                Refuser
+              </Button>
+            </>
+          )}
+        </Space>
+      )
+    }
   ];
+
+  // Fonction pour afficher les détails d'une demande
+  const showDemandeDetails = (demande) => {
+    setSelectedDemande(demande);
+    setIsModalVisible(true);
+  };
+
+  // Rendu du contenu des demandes de stage
+  const renderDemandesContent = () => (
+    <div className="content-section">
+      <Title level={3}>Demandes de Stage</Title>
+      <div style={{ marginBottom: 16 }}>
+        <Button type="primary" onClick={fetchDemandes} loading={loading}>
+          Rafraîchir
+        </Button>
+      </div>
+      <Table
+        dataSource={demandes}
+        columns={demandesColumns}
+        rowKey="id"
+        loading={loading}
+      />
+      <Modal
+        title="Détails de la demande de stage"
+        open={isModalVisible}
+        onCancel={() => setIsModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsModalVisible(false)}>
+            Fermer
+          </Button>,
+          selectedDemande?.statut === 'en_attente' && (
+            <>
+              <Button
+                key="accept"
+                type="primary"
+                style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}
+                onClick={() => handleDecision(selectedDemande.id, 'accepter')}
+              >
+                Accepter
+              </Button>
+              <Button
+                key="reject"
+                danger
+                onClick={() => handleDecision(selectedDemande.id, 'refuser')}
+              >
+                Refuser
+              </Button>
+            </>
+          )
+        ].filter(Boolean)}
+        width={800}
+      >
+        {selectedDemande && (
+          <div>
+            <Title level={4}>Informations de l'étudiant</Title>
+            <p><strong>Nom :</strong> {selectedDemande.etudiant_prenom} {selectedDemande.etudiant_nom}</p>
+            <p><strong>Email :</strong> {selectedDemande.etudiant_email}</p>
+
+            <Title level={4}>Informations du stage</Title>
+            <p><strong>Entreprise :</strong> {selectedDemande.entreprise}</p>
+            <p><strong>Titre :</strong> {selectedDemande.titre}</p>
+            <p><strong>Description :</strong> {selectedDemande.description}</p>
+            <p><strong>Superviseur externe :</strong> {selectedDemande.superviseur_externe}</p>
+            <p><strong>Date de début :</strong> {new Date(selectedDemande.date_debut).toLocaleDateString()}</p>
+            <p><strong>Date de fin :</strong> {new Date(selectedDemande.date_fin).toLocaleDateString()}</p>
+            <p><strong>Statut :</strong> {' '}
+              <Tag color={
+                selectedDemande.statut === 'en_attente' ? 'gold' :
+                selectedDemande.statut === 'acceptée' ? 'green' :
+                selectedDemande.statut === 'refusée' ? 'red' : 'blue'
+              }>
+                {selectedDemande.statut.replace('_', ' ').toUpperCase()}
+              </Tag>
+            </p>
+
+            <Title level={4}>Contact dans l'entreprise</Title>
+            <p><strong>Nom :</strong> {selectedDemande.contact_nom}</p>
+            <p><strong>Email :</strong> {selectedDemande.contact_email}</p>
+            <p><strong>Téléphone :</strong> {selectedDemande.contact_telephone}</p>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
 
   const renderContent = () => {
     switch (activeTab) {
@@ -678,105 +683,7 @@ function ProfesseurDashboard() {
                 </div>
         );
       case 'demandes-stages':
-        return (
-          <div className="dashboard-content">
-            <div className="section-header">
-              <Title level={2}>Demandes de Stage</Title>
-              <Button 
-                type="primary" 
-                icon={<span>🔄</span>}
-                onClick={fetchDemandes}
-                loading={loading}
-              >
-                Rafraîchir
-              </Button>
-            </div>
-
-            {demandes.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-state-icon">📋</div>
-                <Title level={4}>Aucune demande de stage</Title>
-                <Text>Il n'y a pas de demandes de stage assignées pour le moment.</Text>
-              </div>
-            ) : (
-              <>
-                <Table 
-                  columns={demandesColumns} 
-                  dataSource={demandes}
-                  loading={loading}
-                  rowKey="id"
-                  pagination={{
-                    pageSize: 10,
-                    showSizeChanger: true,
-                    showTotal: (total) => `Total ${total} demandes`,
-                    position: ['bottomCenter']
-                  }}
-                />
-
-                <Modal
-                  title="Détails de la demande"
-                  open={isModalVisible}
-                  onCancel={() => setIsModalVisible(false)}
-                  width={600}
-                  footer={
-                    selectedDemande && selectedDemande.statut === 'assignée' ? [
-                      <Button key="refuser" danger onClick={() => handleDecision('refuser')}>
-                        Refuser
-                      </Button>,
-                      <Button key="accepter" type="primary" onClick={() => handleDecision('accepter')}>
-                        Accepter
-                      </Button>
-                    ] : null
-                  }
-                >
-                  {selectedDemande && (
-                    <Card>
-                      <div className="demande-details">
-                        <div className="detail-section">
-                          <Title level={4}>Informations de l'étudiant</Title>
-                          <p><Text strong>Nom :</Text> {selectedDemande.nom} {selectedDemande.prenom}</p>
-                          <p><Text strong>Email :</Text> {selectedDemande.email}</p>
-                          <p><Text strong>Niveau :</Text> {selectedDemande.niveau || 'Non spécifié'}</p>
-                        </div>
-
-                        <div className="detail-section">
-                          <Title level={4}>Informations du stage</Title>
-                          <p><Text strong>Titre :</Text> {selectedDemande.titre}</p>
-                          <p><Text strong>Entreprise :</Text> {selectedDemande.entreprise}</p>
-                          <p><Text strong>Date de début :</Text> {selectedDemande.date_debut}</p>
-                          <p><Text strong>Date de fin :</Text> {selectedDemande.date_fin}</p>
-                          <p><Text strong>Superviseur externe :</Text> {selectedDemande.superviseur_externe}</p>
-                        </div>
-
-                        <div className="detail-section">
-                          <Title level={4}>Description du stage</Title>
-                          <p>{selectedDemande.description}</p>
-                        </div>
-
-                        <div className="detail-section">
-                          <Title level={4}>Contact de l'entreprise</Title>
-                          <p><Text strong>Nom :</Text> {selectedDemande.contact_nom}</p>
-                          <p><Text strong>Email :</Text> {selectedDemande.contact_email}</p>
-                          <p><Text strong>Téléphone :</Text> {selectedDemande.contact_telephone}</p>
-                        </div>
-                        
-                        <div className="detail-section">
-                          <Title level={4}>Statut</Title>
-                          <p>
-                            <Badge 
-                              status={getStatusBadgeProps(selectedDemande.statut).status}
-                              text={getStatusBadgeProps(selectedDemande.statut).text}
-                            />
-                          </p>
-                        </div>
-                      </div>
-                    </Card>
-                  )}
-                </Modal>
-              </>
-            )}
-          </div>
-        );
+        return renderDemandesContent();
       default:
         return null;
     }
@@ -808,7 +715,7 @@ function ProfesseurDashboard() {
               <div className="profile-image">
                 <ProfileImage />
               </div>
-              <h2>Pr. {userInfo.prenom || 'Enseignant'}</h2>
+              <h2>Pr. {userInfo.prenom} {userInfo.nom}</h2>
               <p className="user-role">{userInfo.departement}</p>
             </div>
             <nav className="sidebar-nav">

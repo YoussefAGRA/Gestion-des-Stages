@@ -33,9 +33,19 @@ function AdminDashboard() {
             setLoading(true);
             setError(null);
 
+            // Vérifier le token
+            const token = localStorage.getItem('token');
+            if (!token) {
+                throw new Error('Non authentifié');
+            }
+
+            // Configuration d'axios
+            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
             // Récupérer les données en parallèle
+            // Modifier cette partie pour récupérer depuis la table stages au lieu de demandes_stage
             const [stagesResponse, professeursResponse, etudiantsResponse] = await Promise.all([
-                axios.get(`${API_URL}/api/admin/stages`),
+                axios.get(`${API_URL}/api/admin/stages`), // Changement de /api/stages à /api/admin/stages
                 axios.get(`${API_URL}/api/admin/professeurs`),
                 axios.get(`${API_URL}/api/admin/etudiants`)
             ]);
@@ -46,9 +56,9 @@ function AdminDashboard() {
 
             // Calculer les statistiques
             const totalStages = stagesResponse.data.length;
-            const stagesEnCours = stagesResponse.data.filter(stage => stage.status === 'en_attente').length;
-            const stagesValides = stagesResponse.data.filter(stage => stage.status === 'valide').length;
-            const stagesRefuses = stagesResponse.data.filter(stage => stage.status === 'refuse').length;
+            const stagesEnCours = stagesResponse.data.filter(stage => stage.statut === 'en_attente_admin').length;
+            const stagesValides = stagesResponse.data.filter(stage => stage.statut === 'valide').length;
+            const stagesRefuses = stagesResponse.data.filter(stage => stage.statut === 'refuse').length;
 
             setStatistiques({
                 totalStages,
@@ -58,7 +68,10 @@ function AdminDashboard() {
             });
         } catch (error) {
             console.error('Erreur lors de la récupération des données:', error);
-            setError('Une erreur est survenue lors de la récupération des données. Veuillez réessayer.');
+            setError(
+                error.response?.data?.message ||
+                'Erreur de connexion au serveur. Veuillez vérifier que le serveur est en cours d\'exécution.'
+            );
         } finally {
             setLoading(false);
         }
@@ -69,24 +82,79 @@ function AdminDashboard() {
             alert('Aucun superviseur n\'est assigné à cette demande');
             return;
         }
-        
+    
         try {
             setSendingInProgress({
                 ...sendingInProgress,
                 [stageId]: true
             });
             
-            // Utiliser l'endpoint correct pour assigner l'enseignant
-            await axios.post(`${API_URL}/api/admin/assign-enseignant`, {
-                demandeId: stageId,
-                enseignantId: superviseurId
-            });
+            // Trouver toutes les données du stage actuel
+            const stage = stages.find(s => s.id === stageId);
+            if (!stage) {
+                throw new Error('Stage non trouvé');
+            }
             
+            // Récupérer les informations de l'étudiant
+            const etudiant = etudiants.find(e => e.id === stage.etudiant_id);
+            if (!etudiant) {
+                throw new Error('Étudiant non trouvé');
+            }
+            
+            // Préparer toutes les données nécessaires pour la table demandes_stage
+            const payload = {
+                // Données d'identification
+                stage_id: stageId,
+                etudiant_id: stage.etudiant_id,
+                enseignant_id: superviseurId,
+                
+                // Données du stage
+                titre: stage.titre || "Stage d'observation",
+                entreprise: stage.entreprise,
+                superviseur_externe: stage.superviseur_externe,
+                date_debut: stage.date_debut,
+                date_fin: stage.date_fin,
+                description: stage.description || "Description non fournie",
+                
+                // Données de contact (à adapter selon votre structure)
+                contact_nom: stage.contact_nom || etudiant.nom,
+                contact_email: stage.contact_email || etudiant.email,
+                contact_telephone: stage.contact_telephone || "Non fourni",
+                
+                // Statut initial dans demandes_stage
+                statut: 'assignée'
+            };
+            
+            console.log('Envoi des données complètes:', payload);
+            
+            const response = await axios.post(
+                `${API_URL}/api/admin/transferer-stage`, 
+                payload
+            );
+            
+            console.log('Réponse du serveur:', response.data);
+    
+            // Mettre à jour la liste des stages localement
+            setStages(stages.map(s =>
+                s.id === stageId
+                    ? { ...s, statut: 'en_attente_enseignant', superviseur_id: superviseurId }
+                    : s
+            ));
+    
             alert('Demande envoyée au professeur avec succès');
-            fetchData(); // Rafraîchir les données
         } catch (error) {
             console.error('Erreur lors de l\'envoi:', error);
-            alert(`Erreur lors de l'envoi de la demande: ${error.message}`);
+            
+            let errorMessage = 'Erreur lors de l\'envoi de la demande.';
+            if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+            } else if (typeof error.response?.data === 'string') {
+                errorMessage = error.response.data;
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            
+            alert(errorMessage);
         } finally {
             setSendingInProgress({
                 ...sendingInProgress,
@@ -255,26 +323,24 @@ function AdminDashboard() {
                                         {stages.map(stage => (
                                             <div key={stage.id} className="demande-card">
                                                 <div className="demande-header">
-                                                    <h3>{stage.type || 'Stage d\'observation'}</h3>
-                                                    <span className={`status-badge ${stage.statut || 'en_attente'}`}>
-                                                        {stage.statut === 'valide' ? 'Validé' : 
-                                                         stage.statut === 'refuse' ? 'Refusé' : 
-                                                         stage.statut === 'en_attente_enseignant' ? 'Envoyé au professeur' : 
-                                                         'En attente'}
+                                                    <h3>{stage.titre || 'Stage d\'observation'}</h3>
+                                                    <span className={`status-badge ${stage.statut}`}>
+                                                        {stage.statut === 'valide' ? 'Validé' :
+                                                            stage.statut === 'refuse' ? 'Refusé' :
+                                                                stage.statut === 'en_attente_enseignant' ? 'Envoyé au professeur' :
+                                                                    'En attente'}
                                                     </span>
                                                 </div>
                                                 <div className="demande-info">
                                                     <div className="info-group">
                                                         <label>Étudiant :</label>
-                                                        <span>{stage.etudiant_prenom} {stage.etudiant_nom}</span>
+                                                        <span>
+                                                            {etudiants.find(e => e.id === stage.etudiant_id)?.prenom || ''} {etudiants.find(e => e.id === stage.etudiant_id)?.nom || ''}
+                                                        </span>
                                                     </div>
                                                     <div className="info-group">
                                                         <label>Email :</label>
-                                                        <span>{stage.etudiant_email}</span>
-                                                    </div>
-                                                    <div className="info-group">
-                                                        <label>Téléphone :</label>
-                                                        <span>{stage.etudiant_telephone || 'Non renseigné'}</span>
+                                                        <span>{etudiants.find(e => e.id === stage.etudiant_id)?.email || ''}</span>
                                                     </div>
                                                     <div className="info-group">
                                                         <label>Entreprise :</label>
@@ -282,7 +348,9 @@ function AdminDashboard() {
                                                     </div>
                                                     <div className="info-group">
                                                         <label>Période :</label>
-                                                        <span>{stage.date_debut} - {stage.date_fin}</span>
+                                                        <span>
+                                                            {new Date(stage.date_debut).toLocaleDateString()} - {new Date(stage.date_fin).toLocaleDateString()}
+                                                        </span>
                                                     </div>
                                                     <div className="info-group">
                                                         <label>Superviseur externe :</label>
@@ -290,22 +358,33 @@ function AdminDashboard() {
                                                     </div>
                                                     <div className="info-group">
                                                         <label>Superviseur académique :</label>
-                                                        <span>
-                                                            {stage.superviseur_id ? 
-                                                                professeurs.find(p => p.id === stage.superviseur_id)?.nom + ' ' + 
-                                                                professeurs.find(p => p.id === stage.superviseur_id)?.prenom 
-                                                                : 'Non assigné'}
-                                                        </span>
+                                                        <div className="supervisor-select">
+                                                            <select
+                                                                value={stage.superviseur_id || ''}
+                                                                onChange={(e) => {
+                                                                    const superviseurId = e.target.value ? parseInt(e.target.value) : null;
+                                                                    setStages(stages.map(s =>
+                                                                        s.id === stage.id
+                                                                            ? { ...s, superviseur_id: superviseurId }
+                                                                            : s
+                                                                    ));
+                                                                }}
+                                                                disabled={stage.statut !== 'en_attente_admin'}
+                                                            >
+                                                                <option value="">Sélectionner un superviseur</option>
+                                                                {professeurs.map(prof => (
+                                                                    <option key={prof.id} value={prof.id}>
+                                                                        {prof.nom} {prof.prenom} ({prof.departement || 'N/A'})
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
                                                     </div>
                                                     <div className="assign-professor">
-                                                        <button 
+                                                        <button
                                                             className="assign-button"
                                                             onClick={() => handleSendStage(stage.id, stage.superviseur_id)}
-                                                            disabled={!stage.superviseur_id || 
-                                                                    stage.statut === 'en_attente_enseignant' || 
-                                                                    stage.statut === 'valide' || 
-                                                                    stage.statut === 'refuse' || 
-                                                                    sendingInProgress[stage.id]}
+                                                            disabled={!stage.superviseur_id || sendingInProgress[stage.id]}
                                                         >
                                                             {sendingInProgress[stage.id] ? 'Envoi...' : 'Envoyer'}
                                                         </button>
@@ -327,4 +406,4 @@ function AdminDashboard() {
     );
 }
 
-export default AdminDashboard; 
+export default AdminDashboard;

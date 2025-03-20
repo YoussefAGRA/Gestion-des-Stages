@@ -131,107 +131,136 @@
 
 /* Demande Cards */
 .demandes-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 25px;
+    padding: 10px;
 }
 
 .demande-card {
-    background: var(--card-bg);
+    background: var(--bg-tertiary);
     border: 1px solid var(--glass-border);
-    border-radius: 8px;
-    padding: 20px;
+    border-radius: 12px;
+    padding: 25px;
     transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+
+.demande-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--accent-gradient);
 }
 
 .demande-card:hover {
     transform: translateY(-4px);
-    box-shadow: var(--card-shadow);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
 }
 
 .demande-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #002451;
 }
 
 .demande-header h3 {
     margin: 0;
-    color: var(--bg-tertiary);
-    font-size: 1.2rem;
+    color: #002451;
+    font-size: 1.3rem;
+    font-weight: 600;
 }
 
 .status-badge {
-    padding: 6px 12px;
-    border-radius: 20px;
+    padding: 8px 16px;
+    border-radius: 25px;
     font-size: 0.9rem;
     font-weight: 500;
     color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 }
 
 .status-badge.en_attente {
-    background: var(--warning);
+    background: linear-gradient(135deg, var(--warning), #fd7e14);
 }
 
 .status-badge.valide {
-    background: var(--success);
+    background: linear-gradient(135deg, var(--success), #15803d);
 }
 
 .status-badge.refuse {
-    background: var(--danger);
+    background: linear-gradient(135deg, var(--danger), #b91c1c);
+}
+
+.status-badge.en_attente_enseignant {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
 }
 
 .demande-info {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
 }
 
 .info-group {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
 }
 
 .info-group label {
     color: var(--text-tertiary);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .info-group span {
     color: var(--text-primary);
+    font-size: 1rem;
     font-weight: 500;
 }
 
 .assign-professor {
+    grid-column: 1 / -1;
+    margin-top: 20px;
     display: flex;
-    gap: 10px;
-    margin-top: 15px;
-}
-
-.assign-professor select {
-    flex: 1;
-    padding: 8px 12px;
-    border: 1px solid var(--glass-border);
-    border-radius: 6px;
-    font-size: 0.9rem;
-    background: var(--card-bg);
-    color: var(--text-primary);
+    justify-content: flex-end;
 }
 
 .assign-button {
-    padding: 8px 16px;
-    background: var(--accent-primary);
+    background: var(--accent-gradient);
     color: var(--text-primary);
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: 500;
     cursor: pointer;
     transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 102, 204, 0.3);
 }
 
-.assign-button:hover {
-    background: var(--accent-secondary);
+.assign-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 102, 204, 0.4);
+}
+
+.assign-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: var(--glass-bg);
+    box-shadow: none;
 }
 
 /* Stats Grid */
@@ -454,7 +483,7 @@
     justify-content: space-between;
     align-items: center;
     padding-bottom: 15px;
-    border-bottom: 1px solid var(--glass-border);
+    border-bottom: 2px solid #002451;
     margin-bottom: 15px;
 }
 
@@ -605,4 +634,4 @@
     .send-button {
         width: 100%;
     }
-} 
+}
