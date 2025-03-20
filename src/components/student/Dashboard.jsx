@@ -4,11 +4,12 @@ import axios from 'axios';
 import { format, differenceInDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import HistoriqueDemandes from './HistoriqueDemandes';
-import { Card, Typography } from 'antd';
+import { Card, Typography, notification, Divider } from 'antd';
+import { CheckCircleOutlined } from '@ant-design/icons';
 import AddStageForm from './AddStageForm';
 
 const API_URL = 'http://localhost:5001';
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 function StudentDashboard() {
     const [activeTab, setActiveTab] = useState('overview');
@@ -39,6 +40,46 @@ function StudentDashboard() {
         confirmPassword: ''
     });
 
+    const [notifications, setNotifications] = useState([]);
+
+    // Fonction pour charger les données du stage
+    const fetchStageData = async (userId) => {
+        try {
+            const stageResponse = await axios.get(`${API_URL}/api/student/stage/${userId}`);
+            console.log('Réponse du stage:', stageResponse.data);
+            
+            // Vérifier si les données sont dans .data ou directement dans la réponse
+            const stageData = stageResponse.data.data || stageResponse.data;
+            
+            if (stageData) {
+                // S'assurer que toutes les propriétés nécessaires sont présentes
+                setInternshipInfo({
+                    titre: stageData.titre || '',
+                    entreprise: stageData.entreprise || '',
+                    contact_nom: stageData.contact_nom || '',
+                    contact_email: stageData.contact_email || '',
+                    contact_telephone: stageData.contact_telephone || '',
+                    superviseur_externe: stageData.superviseur_externe || '',
+                    date_debut: stageData.date_debut || '',
+                    date_fin: stageData.date_fin || '',
+                    description: stageData.description || '',
+                    statut: stageData.statut || 'en_attente'
+                });
+                setHasInternship(true);
+                console.log('Stage chargé:', stageData);
+            } else {
+                console.log('Aucun stage trouvé');
+                setHasInternship(false);
+            }
+        } catch (stageErr) {
+            console.error('Erreur lors de la récupération du stage:', stageErr);
+            if (stageErr.response) {
+                console.log('Réponse d\'erreur:', stageErr.response.data);
+            }
+            setHasInternship(false);
+        }
+    };
+
     // Charger les données de l'utilisateur et du stage
     useEffect(() => {
         const fetchUserData = async () => {
@@ -49,11 +90,17 @@ function StudentDashboard() {
                 // Récupérer les informations de l'utilisateur depuis le localStorage
                 const userData = JSON.parse(localStorage.getItem('user'));
                 if (userData) {
+                    console.log('Données utilisateur:', userData);
                     setUserInfo({
                         nom: userData.last_name || '',
                         prenom: userData.first_name || '',
                         email: userData.email || '',
                     });
+
+                    // Charger les données du stage avec l'ID correct
+                    const userId = userData.etudiant_id || userData.id;
+                    console.log('Chargement du stage pour l\'utilisateur:', userId);
+                    await fetchStageData(userId);
                 }
 
                 setLoading(false);
@@ -66,6 +113,16 @@ function StudentDashboard() {
 
         fetchUserData();
     }, []);
+
+    // Effet pour recharger les données du stage quand on change d'onglet
+    useEffect(() => {
+        if (activeTab === 'overview') {
+            const userData = JSON.parse(localStorage.getItem('user'));
+            if (userData && userData.id) {
+                fetchStageData(userData.id);
+            }
+        }
+    }, [activeTab]);
 
     // Configuration d'axios avec le token
     useEffect(() => {
@@ -83,8 +140,6 @@ function StudentDashboard() {
             // Récupérer l'ID de l'étudiant depuis le localStorage
             const userData = JSON.parse(localStorage.getItem('user'));
             const etudiantId = userData.id;
-            console.log('ID étudiant:', etudiantId);
-            console.log('ID utilisateur:', userData.userId || userData.id);
 
             // Formater les dates
             const formattedDateDebut = new Date(internshipInfo.date_debut).toISOString().split('T')[0];
@@ -105,52 +160,32 @@ function StudentDashboard() {
                 statut: 'en_attente'
             };
 
-            console.log('Données du stage à envoyer:', stageData);
-
-            // Vérifier le token
-            const token = localStorage.getItem('token');
-            if (!token) {
-                throw new Error('Token d\'authentification non trouvé');
-            }
-
-            console.log('Envoi de la requête à:', `${API_URL}/api/student/stage`);
-            
-            // Envoyer les données à l'API
             const response = await axios.post(
                 `${API_URL}/api/student/stage`,
                 stageData
             );
 
-            console.log('Réponse reçue:', response.data);
-
             if (response.data) {
-                setHasInternship(true);
-                setInternshipInfo(response.data.data || response.data);
-                alert('Stage enregistré avec succès ! Il sera examiné par votre responsable.');
+                // Recharger immédiatement les données du stage
+                await fetchStageData(etudiantId);
                 setActiveTab('overview');
+                notification.success({
+                    message: 'Stage enregistré avec succès',
+                    description: 'Votre demande de stage a été soumise et sera examinée par votre responsable.',
+                    duration: 8,
+                    placement: 'topRight'
+                });
             }
-        } catch (err) {
-            console.error('Erreur détaillée:', err);
-            
-            // Afficher les détails de l'erreur
-            if (err.response) {
-                console.error('Réponse d\'erreur:', err.response.data);
-                console.error('Status:', err.response.status);
-            }
-            
-            let errorMessage = 'Une erreur est survenue lors de l\'enregistrement du stage';
-            
-            if (err.response) {
-                errorMessage += `: ${err.response.data.message || err.response.data || 'Erreur serveur'}`;
-            } else if (err.request) {
-                errorMessage += ': Le serveur ne répond pas. Vérifiez votre connexion.';
-            } else {
-                errorMessage += `: ${err.message}`;
-            }
-            
-            alert(errorMessage);
-        } finally {
             setLoading(false);
+        } catch (err) {
+            console.error('Erreur lors de la soumission:', err);
+            setLoading(false);
+            notification.error({
+                message: 'Erreur',
+                description: 'Une erreur est survenue lors de la soumission du stage.',
+                duration: 8,
+                placement: 'topRight'
+            });
         }
     };
 
@@ -163,7 +198,7 @@ function StudentDashboard() {
             await axios.post(`${API_URL}/api/student/upload/${fileType}`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
                 }
             });
             alert('Document téléchargé avec succès');
@@ -183,7 +218,7 @@ function StudentDashboard() {
                 const response = await axios.post(`${API_URL}/api/student/profile-image`, formData, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
-                        'Authorization': `Bearer ${token}`
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
                     }
                 });
                 
@@ -219,8 +254,14 @@ function StudentDashboard() {
                 alert('Vous n\'êtes pas connecté. Veuillez vous reconnecter.');
                 return;
             }
-            
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+            // Définir le token dans les en-têtes de la requête
+            const config = {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            };
 
             console.log('Données à envoyer:', {
                 nom: userInfo.nom,
@@ -232,7 +273,7 @@ function StudentDashboard() {
                 nom: userInfo.nom,
                 prenom: userInfo.prenom,
                 email: userInfo.email
-            });
+            }, config);
 
             console.log('Réponse reçue:', response.data);
 
@@ -241,9 +282,9 @@ function StudentDashboard() {
                 const currentUser = JSON.parse(localStorage.getItem('user'));
                 const updatedUser = {
                     ...currentUser,
-                    first_name: userInfo.prenom,
-                    last_name: userInfo.nom,
-                    email: userInfo.email
+                    first_name: response.data.user.first_name,
+                    last_name: response.data.user.last_name,
+                    email: response.data.user.email
                 };
                 localStorage.setItem('user', JSON.stringify(updatedUser));
                 
@@ -304,6 +345,42 @@ function StudentDashboard() {
         }
     };
 
+    const handleStageSubmission = (action) => {
+        // Ajouter la notification à la liste des notifications
+        const newNotification = {
+            id: Date.now(),
+            type: 'success',
+            message: action === 'update' ? 'Stage modifié avec succès !' : 'Demande de stage envoyée',
+            description: action === 'update' 
+                ? 'Votre stage a été modifié avec succès.'
+                : 'Votre demande de stage a été soumise. Veuillez attendre la réponse de votre encadrant.',
+            date: new Date(),
+            read: false
+        };
+        
+        setNotifications(prev => [newNotification, ...prev]);
+        
+        // Afficher la notification visuelle
+        notification.success({
+            message: newNotification.message,
+            description: newNotification.description,
+            duration: 8,
+            placement: 'topRight',
+            style: {
+                backgroundColor: '#002B5B',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                color: 'white'
+            },
+            icon: <CheckCircleOutlined style={{ color: 'white' }} />,
+            className: 'custom-notification'
+        });
+
+        // Changer l'onglet actif
+        setActiveTab('notifications');
+    };
+
     const menuItems = [
         { id: 'overview', icon: '🏠', label: 'Vue d\'ensemble' },
         { id: 'demande', icon: '➕', label: 'Nouvelle demande' },
@@ -361,13 +438,21 @@ function StudentDashboard() {
 
             setStats({
                 remainingDays,
-                documentsSubmitted: docsResponse.data?.submitted || 0,
-                totalDocuments: docsResponse.data?.total || 4,
-                tasksInProgress: tasksResponse.data?.inProgress || 0,
-                unreadMessages: messagesResponse.data?.unread || 0
+                documentsSubmitted: docsResponse.data?.data?.submitted || 0,
+                totalDocuments: docsResponse.data?.data?.total || 4,
+                tasksInProgress: tasksResponse.data?.data?.inProgress || 0,
+                unreadMessages: messagesResponse.data?.data?.unread || 0
             });
         } catch (err) {
             console.error('Erreur lors de la mise à jour des statistiques:', err);
+            // Ne pas afficher d'alerte pour ne pas perturber l'expérience utilisateur
+            setStats(prev => ({
+                ...prev,
+                documentsSubmitted: 0,
+                totalDocuments: 4,
+                tasksInProgress: 0,
+                unreadMessages: 0
+            }));
         }
     }, [calculateRemainingDays]);
 
@@ -448,116 +533,160 @@ function StudentDashboard() {
                         <div className="content-body">
                             {activeTab === 'overview' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Vue d'ensemble</h2>
-                                    {!hasInternship ? (
-                                        <div className="no-internship-container">
-                                            <div className="no-internship-message">
-                                                <h3>🎓 Aucun stage enregistré</h3>
-                                                <p>
-                                                    Vous n'avez pas encore ajouté de stage. 
-                                                    Pour commencer votre parcours professionnel, 
-                                                    ajoutez les informations de votre stage en cliquant sur le bouton ci-dessous.
-                                                </p>
-                                                <button
-                                                    className="add-internship-button"
-                                                    onClick={() => setActiveTab('demande')}
-                                                >
-                                                    Ajouter un stage
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            <div className="stage-info">
-                                                <h3>Informations du Stage</h3>
-                                                <div className="info-grid">
-                                                    <div className="info-card">
-                                                        <h3>Statut</h3>
-                                                        <span
-                                                            className="status-badge"
-                                                            style={{ backgroundColor: getStatusColor(internshipInfo.statut) }}
-                                                        >
-                                                            {getStatusText(internshipInfo.statut)}
-                                                        </span>
-                                                    </div>
-                                                    <div className="info-card">
-                                                        <h3>Jours restants</h3>
-                                                        <span className="days-remaining">
-                                                            {calculateRemainingDays()} jours
-                                                        </span>
-                                                    </div>
-                                                    <div className="info-card">
-                                                        <h3>Documents</h3>
-                                                        <span className="documents-count">
-                                                            {stats.documentsSubmitted}/{stats.totalDocuments}
-                                                        </span>
-                                                    </div>
-                                                    <div className="info-card">
-                                                        <h3>Tâches en cours</h3>
-                                                        <span className="tasks-count">
-                                                            {stats.tasksInProgress}
-                                                        </span>
-                                                    </div>
+                                    {hasInternship ? (
+                                        <div style={{
+                                            background: '#002B5B',
+                                            borderRadius: '12px',
+                                            padding: '24px',
+                                            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                                            color: 'white'
+                                        }}>
+                                            <div style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'flex-start',
+                                                marginBottom: '24px'
+                                            }}>
+                                                <Title level={3} style={{ color: 'white', margin: 0 }}>
+                                                    Mon Stage
+                                                </Title>
+                                                <div style={{
+                                                    padding: '6px 12px',
+                                                    borderRadius: '20px',
+                                                    backgroundColor: internshipInfo.statut === 'accepte' ? 'rgba(82, 196, 26, 0.2)' : 
+                                                                   internshipInfo.statut === 'refuse' ? 'rgba(255, 77, 79, 0.2)' : 
+                                                                   'rgba(250, 173, 20, 0.2)',
+                                                    color: internshipInfo.statut === 'accepte' ? '#52c41a' : 
+                                                          internshipInfo.statut === 'refuse' ? '#ff4d4f' : 
+                                                          '#faad14',
+                                                    fontWeight: '500',
+                                                    textTransform: 'capitalize'
+                                                }}>
+                                                    {internshipInfo.statut.replace('_', ' ')}
                                                 </div>
                                             </div>
 
-                                            <div className="stage-details">
-                                                <h3>Détails du Stage</h3>
-                                                <div className="details-grid">
-                                                    <div className="detail-item">
-                                                        <label>Entreprise</label>
-                                                        <span>{internshipInfo.entreprise}</span>
+                                            <div style={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'repeat(2, 1fr)',
+                                                gap: '24px',
+                                                marginBottom: '24px'
+                                            }}>
+                                                <div>
+                                                    <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '8px' }}>
+                                                        Titre du stage
+                                                    </Text>
+                                                    <Text style={{ color: 'white', fontSize: '1.1em', fontWeight: '500' }}>
+                                                        {internshipInfo.titre}
+                                                    </Text>
+                                                </div>
+
+                                                <div>
+                                                    <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '8px' }}>
+                                                        Entreprise
+                                                    </Text>
+                                                    <Text style={{ color: 'white', fontSize: '1.1em', fontWeight: '500' }}>
+                                                        {internshipInfo.entreprise}
+                                                    </Text>
+                                                </div>
+
+                                                <div>
+                                                    <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '8px' }}>
+                                                        Période
+                                                    </Text>
+                                                    <Text style={{ color: 'white', fontSize: '1.1em', fontWeight: '500' }}>
+                                                        Du {format(new Date(internshipInfo.date_debut), 'dd/MM/yyyy', { locale: fr })} {' '}
+                                                        au {format(new Date(internshipInfo.date_fin), 'dd/MM/yyyy', { locale: fr })}
+                                                    </Text>
+                                                </div>
+
+                                                <div>
+                                                    <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '8px' }}>
+                                                        Durée
+                                                    </Text>
+                                                    <Text style={{ color: 'white', fontSize: '1.1em', fontWeight: '500' }}>
+                                                        {differenceInDays(new Date(internshipInfo.date_fin), new Date(internshipInfo.date_debut))} jours
+                                                    </Text>
+                                                </div>
+                                            </div>
+
+                                            <Divider style={{ borderColor: 'rgba(255,255,255,0.1)', margin: '24px 0' }} />
+
+                                            <div style={{ marginBottom: '24px' }}>
+                                                <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '8px' }}>
+                                                    Description
+                                                </Text>
+                                                <Text style={{ color: 'white', fontSize: '1.1em', lineHeight: '1.6' }}>
+                                                    {internshipInfo.description}
+                                                </Text>
+                                            </div>
+
+                                            <div style={{
+                                                background: 'rgba(255,255,255,0.05)',
+                                                borderRadius: '8px',
+                                                padding: '16px',
+                                                marginTop: '24px'
+                                            }}>
+                                                <Title level={4} style={{ color: 'white', marginBottom: '16px' }}>
+                                                    Contacts
+                                                </Title>
+                                                <div style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(2, 1fr)',
+                                                    gap: '16px'
+                                                }}>
+                                                    <div>
+                                                        <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '4px' }}>
+                                                            Superviseur externe
+                                                        </Text>
+                                                        <Text style={{ color: 'white' }}>
+                                                            {internshipInfo.superviseur_externe}
+                                                        </Text>
                                                     </div>
-                                                    <div className="detail-item">
-                                                        <label>Date de début</label>
-                                                        <span>{formatDate(internshipInfo.date_debut)}</span>
+                                                    <div>
+                                                        <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '4px' }}>
+                                                            Contact
+                                                        </Text>
+                                                        <Text style={{ color: 'white' }}>
+                                                            {internshipInfo.contact_nom}
+                                                        </Text>
                                                     </div>
-                                                    <div className="detail-item">
-                                                        <label>Date de fin</label>
-                                                        <span>{formatDate(internshipInfo.date_fin)}</span>
+                                                    <div>
+                                                        <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '4px' }}>
+                                                            Email
+                                                        </Text>
+                                                        <Text style={{ color: 'white' }}>
+                                                            {internshipInfo.contact_email}
+                                                        </Text>
                                                     </div>
-                                                    <div className="detail-item">
-                                                        <label>Encadrant</label>
-                                                        <span>{internshipInfo.superviseur_externe}</span>
+                                                    <div>
+                                                        <Text style={{ color: 'rgba(255,255,255,0.65)', display: 'block', marginBottom: '4px' }}>
+                                                            Téléphone
+                                                        </Text>
+                                                        <Text style={{ color: 'white' }}>
+                                                            {internshipInfo.contact_telephone}
+                                                        </Text>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </>
+                                        </div>
+                                    ) : (
+                                        <div className="no-internship-container">
+                                            <div className="no-internship-message">
+                                                <h3>Aucun stage enregistré</h3>
+                                                <p>
+                                                    Vous n'avez pas encore ajouté de stage. 
+                                                    Pour commencer votre parcours professionnel, 
+                                                    cliquez sur "Nouvelle demande" dans le menu.
+                                                </p>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             )}
 
                             {activeTab === 'demande' && (
-                                <div className="dashboard-section fade-in">
-                                    <Title level={2} style={{ color: '#1890ff', textAlign: 'center', marginBottom: '30px' }}>
-                                        Nouvelle demande
-                                    </Title>
-                                    
-                                    <Card
-                                        title={
-                                            <Title level={3} style={{ color: '#1890ff', margin: 0, textAlign: 'center' }}>
-                                                Demande de Stage
-                                            </Title>
-                                        }
-                                        style={{
-                                            maxWidth: 800,
-                                            margin: '0 auto',
-                                            backgroundColor: '#f5f5f5',
-                                            borderRadius: '8px',
-                                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-                                        }}
-                                        headStyle={{
-                                            backgroundColor: '#f0f2f5',
-                                            borderBottom: '1px solid #e8e8e8',
-                                            borderRadius: '8px 8px 0 0'
-                                        }}
-                                        bodyStyle={{
-                                            padding: '24px'
-                                        }}
-                                    >
-                                        <AddStageForm />
-                                    </Card>
-                                </div>
+                                <AddStageForm onSuccess={handleStageSubmission} />
                             )}
 
                             {activeTab === 'documents' && (
@@ -637,9 +766,66 @@ function StudentDashboard() {
 
                             {activeTab === 'notifications' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Notifications</h2>
-                                    <div className="notifications-list">
-                                        {/* Notifications content */}
+                                    <div style={{
+                                        background: '#002B5B',
+                                        borderRadius: '12px',
+                                        padding: '24px',
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                                    }}>
+                                        <Title level={3} style={{ marginBottom: '24px', color: 'white' }}>Notifications</Title>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                            {notifications.map(notif => (
+                                                <Card 
+                                                    key={notif.id}
+                                                    style={{ 
+                                                        borderRadius: '8px',
+                                                        backgroundColor: notif.read ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.1)',
+                                                        borderColor: notif.read ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.2)',
+                                                    }}
+                                                    bodyStyle={{
+                                                        padding: '16px',
+                                                    }}
+                                                >
+                                                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                                                        <CheckCircleOutlined style={{ 
+                                                            color: 'white',
+                                                            fontSize: '20px',
+                                                            marginTop: '4px'
+                                                        }} />
+                                                        <div>
+                                                            <Title level={5} style={{ 
+                                                                margin: '0 0 8px 0',
+                                                                color: 'white'
+                                                            }}>
+                                                                {notif.message}
+                                                            </Title>
+                                                            <Text style={{ 
+                                                                color: 'rgba(255,255,255,0.85)',
+                                                                display: 'block',
+                                                                marginBottom: '8px'
+                                                            }}>
+                                                                {notif.description}
+                                                            </Text>
+                                                            <Text style={{ 
+                                                                color: 'rgba(255,255,255,0.5)',
+                                                                fontSize: '0.9em'
+                                                            }}>
+                                                                {format(notif.date, 'dd/MM/yyyy HH:mm', { locale: fr })}
+                                                            </Text>
+                                                        </div>
+                                                    </div>
+                                                </Card>
+                                            ))}
+                                            {notifications.length === 0 && (
+                                                <Text style={{ 
+                                                    textAlign: 'center', 
+                                                    padding: '24px',
+                                                    color: 'rgba(255,255,255,0.65)'
+                                                }}>
+                                                    Aucune notification pour le moment
+                                                </Text>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             )}
@@ -655,10 +841,80 @@ function StudentDashboard() {
 
                             {activeTab === 'messagerie' && (
                                 <div className="dashboard-section fade-in">
-                                    <h2>Messagerie</h2>
-                                    <div className="messages-container">
-                                        {/* Messages content */}
+                                    <div style={{
+                                        background: 'linear-gradient(135deg, #002B5B 0%, #001F3F 100%)',
+                                        borderRadius: '20px',
+                                        padding: '60px 40px',
+                                        textAlign: 'center',
+                                        maxWidth: '800px',
+                                        margin: '0 auto',
+                                        boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+                                        position: 'relative',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <div style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            right: 0,
+                                            bottom: 0,
+                                            background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%)',
+                                            animation: 'pulse 2s infinite'
+                                        }} />
+                                        
+                                        <Title level={2} style={{ 
+                                            color: 'white',
+                                            marginBottom: '30px',
+                                            fontSize: '2.5em',
+                                            textShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                                        }}>
+                                            🚧 Messagerie en cours de développement 🚧
+                                        </Title>
+                                        
+                                        <Text style={{ 
+                                            color: 'rgba(255,255,255,0.8)',
+                                            fontSize: '1.2em',
+                                            maxWidth: '600px',
+                                            margin: '0 auto',
+                                            lineHeight: '1.6'
+                                        }}>
+                                            Notre équipe travaille activement sur cette fonctionnalité pour vous offrir 
+                                            une expérience de communication optimale. Revenez bientôt pour découvrir 
+                                            toutes les nouvelles fonctionnalités ! 🌟
+                                        </Text>
+
+                                        <div style={{
+                                            display: 'flex',
+                                            gap: '20px',
+                                            justifyContent: 'center',
+                                            marginTop: '40px'
+                                        }}>
+                                            {['⚡', '🔧', '💡'].map((emoji, index) => (
+                                                <span key={index} style={{
+                                                    fontSize: '2.5em',
+                                                    animation: `bounce ${1 + index * 0.2}s ease-in-out infinite`,
+                                                    display: 'inline-block'
+                                                }}>
+                                                    {emoji}
+                                                </span>
+                                            ))}
+                                        </div>
                                     </div>
+
+                                    <style>
+                                        {`
+                                            @keyframes bounce {
+                                                0%, 100% { transform: translateY(0); }
+                                                50% { transform: translateY(-15px); }
+                                            }
+
+                                            @keyframes pulse {
+                                                0% { opacity: 0.5; }
+                                                50% { opacity: 0.8; }
+                                                100% { opacity: 0.5; }
+                                            }
+                                        `}
+                                    </style>
                                 </div>
                             )}
 
@@ -786,8 +1042,34 @@ function StudentDashboard() {
                     </main>
                 </>
             )}
+            <style>
+                {`
+                    .custom-notification .ant-notification-notice-message {
+                        color: white !important;
+                    }
+                    .custom-notification .ant-notification-notice-description {
+                        color: rgba(255,255,255,0.85) !important;
+                    }
+                    .custom-notification .ant-notification-notice-close {
+                        color: rgba(255,255,255,0.65) !important;
+                    }
+                    .custom-notification .ant-notification-notice-close:hover {
+                        color: white !important;
+                    }
+                    @keyframes bounce {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-15px); }
+                    }
+
+                    @keyframes pulse {
+                        0% { opacity: 0.5; }
+                        50% { opacity: 0.8; }
+                        100% { opacity: 0.5; }
+                    }
+                `}
+            </style>
         </div>
     );
 }
 
-export default StudentDashboard; 
+export default StudentDashboard;
