@@ -9,7 +9,6 @@ import Register from './components/Register';
 import Login from './components/Login';
 import Contact from './components/Contact';
 import PageTransition from './components/PageTransition';
-import ApiTest from './components/ApiTest';
 import PrivateRoute from './components/PrivateRoute';
 import StudentDashboard from './components/student/Dashboard';
 import ProfesseurDashboard from './components/teacher/Dashboard';
@@ -54,14 +53,6 @@ function AppContent() {
             element={
               <PageTransition>
                 <Contact />
-              </PageTransition>
-            } 
-          />
-          <Route 
-            path="/api-test" 
-            element={
-              <PageTransition>
-                <ApiTest />
               </PageTransition>
             } 
           />
