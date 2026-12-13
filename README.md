@@ -70,7 +70,7 @@ src/
     admin/       espace administrateur
   api/           appels à l'API (Axios)
   config/        URL de l'API
-  pages/, routes/
+  pages/
 ```
 
 ## Équipe
